@@ -1,0 +1,3 @@
+[submodule ".ai-toolchain"]
+	path = .ai-toolchain
+	url = https://github.com/tombo92/ai-toolchain
