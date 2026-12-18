@@ -1,7 +1,11 @@
 name: CI
 
 on:
+  # Feature branches are checked by their pull request; a push trigger on
+  # every branch ran the whole pipeline (Windows builds included) twice for
+  # each pull request. develop and master still build and release on push.
   push:
+    branches: [master, develop]
     paths:
       - '**.py'
       - 'templates/**'
