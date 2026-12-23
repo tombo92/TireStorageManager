@@ -88,12 +88,24 @@ python run.py
 
 ---
 
+## Network Access
+
+The app has **no login** and listens on all network interfaces. Everyone who
+can reach the port can read and change all data, including customer names and
+licence plates. This is a deliberate choice for small, trusted networks.
+
+- Run it only in a network where you trust every device. Keep guest Wi-Fi separate.
+- Never forward the port to the internet.
+- Limit the port to known workstations in the Windows firewall if possible.
+
+---
+
 ## Environment Variables
 
 | Variable           | Default              | Description                                                 |
 | ------------------ | -------------------- | ----------------------------------------------------------- |
 | `TSM_APP_NAME`   | `Reifenmanager`    | Application title shown in the UI                           |
-| `TSM_SECRET_KEY` | `change-me-please` | Flask session secret key —**change in production**   |
+| `TSM_SECRET_KEY` | _(random)_ | Flask session secret key. If unset, a random key is created once in `TSM_DATA_DIR/secret.key` |
 | `TSM_DATA_DIR`   | _(repo root)_      | Base directory for `db/`, `backups/`, `logs/`         |
 | `TSM_PORT`       | `5000`             | HTTP port the server listens on                             |
 | `TSM_LOG_LEVEL`  | `INFO`             | Python logging level (`DEBUG`, `INFO`, `WARNING`, …) |

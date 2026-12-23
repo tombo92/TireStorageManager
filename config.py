@@ -16,6 +16,7 @@ Note: touched to trigger a release build after the installer crash fix
 # IMPORTS
 # ========================================================
 import os
+import secrets
 from pathlib import Path
 
 # ========================================================
@@ -42,7 +43,32 @@ os.makedirs(str(DB_DIR), exist_ok=True)
 os.makedirs(BACKUP_DIR, exist_ok=True)
 os.makedirs(LOG_DIR, exist_ok=True)
 
-# Set Production via ENV!
-SECRET_KEY = os.environ.get("TSM_SECRET_KEY", "change-me-please")
+
+
+def load_secret_key(data_dir: Path) -> str:
+    """Return the session key: TSM_SECRET_KEY, or a random one per installation.
+
+    The random key is stored in the data directory, so sessions survive a
+    restart. The old public default counts as "not set": anyone could read it
+    in this repository and forge sessions and CSRF tokens with it.
+    """
+    from_env = os.environ.get("TSM_SECRET_KEY", "").strip()
+    if from_env and from_env != "change-me-please":
+        return from_env
+    key_file = data_dir / "secret.key"
+    try:
+        # "x" fails if the file exists, so an existing key is never replaced.
+        with open(key_file, "x", encoding="ascii",
+                  opener=lambda path, flags: os.open(path, flags, 0o600)) as fh:
+            fh.write(secrets.token_hex(32))
+    except FileExistsError:
+        pass
+    key = key_file.read_text(encoding="ascii").strip()
+    if not key:
+        raise RuntimeError(f"{key_file} is empty. Delete it to create a new key.")
+    return key
+
+
+SECRET_KEY = load_secret_key(DATA_DIR)
 HOST = "0.0.0.0"
 PORT = 5000

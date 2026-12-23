@@ -229,3 +229,6 @@ dist/
 *.pfx
 tools/tsm_codesign.pfx
 
+
+# Session key created on first start (config.load_secret_key)
+secret.key

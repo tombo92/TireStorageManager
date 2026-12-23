@@ -268,9 +268,8 @@ class TestInstallService:
     def test_secret_key_omitted_when_empty(self, mock_run, tmp_path):
         """When no secret key is given, TSM_SECRET_KEY must NOT appear.
 
-        The app then falls back to the default key from config.py.
-        Injecting an empty string would override the default with
-        an empty value, which breaks Flask session signing.
+        The app then creates its own random key in the data directory
+        (config.load_secret_key).
         """
         nssm = tmp_path / "nssm.exe"
         app = tmp_path / "app.exe"
