@@ -124,7 +124,7 @@ def _make_request(url: str,
         headers.update(extra_headers)
     if GITHUB_TOKEN and "Authorization" not in headers:
         headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
-    return urllib.request.Request(url, headers=headers)
+    return urllib.request.Request(url, headers=headers)  # noqa: S310 - https address from our code or the GitHub API
 
 
 def _nocache_url(url: str) -> str:
@@ -138,7 +138,7 @@ def _fetch_latest_release() -> dict | None:
     """Fetch the latest GitHub Release metadata (with cache-busting)."""
     req = _make_request(_nocache_url(RELEASES_URL))
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=_ssl_context()) as resp:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=_ssl_context()) as resp:  # noqa: S310 - https address from our code or the GitHub API
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         if e.code == 404:
@@ -164,7 +164,7 @@ def _fetch_remote_version_via_raw() -> str | None:
     (same approach as tools/updater.py)."""
     req = _make_request(_nocache_url(RAW_CONFIG_URL))
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=_ssl_context()) as resp:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=_ssl_context()) as resp:  # noqa: S310 - https address from our code or the GitHub API
             data = resp.read().decode("utf-8", errors="ignore")
         m = _VERSION_LINE_RE.search(data)
         if m:
@@ -180,7 +180,7 @@ def _download_asset(url: str, dest: Path) -> bool:
         _nocache_url(url),
         extra_headers={"Accept": "application/octet-stream"})
     try:
-        with urllib.request.urlopen(req, timeout=120, context=_ssl_context()) as resp:
+        with urllib.request.urlopen(req, timeout=120, context=_ssl_context()) as resp:  # noqa: S310 - https address from our code or the GitHub API
             with open(dest, "wb") as f:
                 while True:
                     chunk = resp.read(64 * 1024)
@@ -253,7 +253,7 @@ def _restart_service():
         | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     )
     try:
-        subprocess.Popen(
+        subprocess.Popen(  # noqa: S602 - fixed text, no user input
             restart_cmd, shell=True,
             creationflags=_flags,
         )

@@ -93,7 +93,7 @@ def _make_request(url: str,
     # Optional GitHub token
     if GITHUB_TOKEN and "Authorization" not in base_headers:
         base_headers["Authorization"] = f"Bearer {GITHUB_TOKEN}"
-    return urllib.request.Request(url, headers=base_headers)
+    return urllib.request.Request(url, headers=base_headers)  # noqa: S310 - https address from our code or the GitHub API
 
 
 def read_local_version(path: str) -> str | None:
@@ -115,7 +115,7 @@ def fetch_text_nocache(url: str, timeout=15) -> str | None:
     nocache_url = f"{url}{sep}ts={ts}"
     req = _make_request(nocache_url)
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:  # noqa: S310 - https address from our code or the GitHub API
             return resp.read().decode("utf-8", errors="ignore")
     except Exception as e:
         log(f"WARN: fetch_text_nocache failed for {url}: {e}")
@@ -138,7 +138,7 @@ def fetch_zip_bytes() -> bytes:
     sep = "&" if "?" in ZIP_URL else "?"
     url = f"{ZIP_URL}{sep}ts={ts}"
     req = _make_request(url, headers={"Accept": "application/zip"})
-    with urllib.request.urlopen(req, timeout=60, context=_ssl_context()) as resp:
+    with urllib.request.urlopen(req, timeout=60, context=_ssl_context()) as resp:  # noqa: S310 - https address from our code or the GitHub API
         return resp.read()
 
 
@@ -157,7 +157,7 @@ def _read_config_version_from_zip(zf: zipfile.ZipFile) -> str | None:
             m = VERSION_RX.search(data)
             if m:
                 return m.group(1)
-        except Exception:
+        except Exception:  # noqa: S112 - best effort, try the next file
             continue
     return None
 
@@ -182,7 +182,7 @@ def _fallback_scan_version_in_zip(zf: zipfile.ZipFile) -> str | None:
             m = VERSION_RX.search(data)
             if m:
                 return m.group(1)
-        except Exception:
+        except Exception:  # noqa: S112 - best effort, try the next file
             continue
     return None
 
@@ -203,7 +203,7 @@ def fetch_latest_commit_sha() -> str | None:
     try:
         req = _make_request(COMMITS_URL,
                             headers={"Accept": "application/vnd.github+json"})
-        with urllib.request.urlopen(req, timeout=15, context=_ssl_context()) as resp:
+        with urllib.request.urlopen(req, timeout=15, context=_ssl_context()) as resp:  # noqa: S310 - https address from our code or the GitHub API
             obj = json.loads(resp.read().decode("utf-8", errors="ignore"))
         # The endpoint returns a commit object for ref/branch. We use 'sha'.
         if isinstance(obj, dict) and "sha" in obj:

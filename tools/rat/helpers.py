@@ -141,7 +141,7 @@ def _post(base: str, path: str, data: dict,
           *, timeout: int = 10) -> tuple[int, bytes]:
     url = base.rstrip("/") + path
     body = urllib.parse.urlencode(data).encode()
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310 - own server on localhost
         url, data=body,
         headers={"Content-Type": "application/x-www-form-urlencoded"})
     try:
@@ -289,6 +289,20 @@ def _service_state() -> str:
         if "STATE" in line:
             return line.split()[-1]
     return ""
+
+
+def _wait_service_running(timeout: int = 10) -> bool:
+    """Wait until the SCM reports RUNNING.
+
+    The app can answer before NSSM has told the SCM, so a single query right
+    after the first HTTP 200 may still see START_PENDING.
+    """
+    deadline = time.monotonic() + timeout
+    while _service_state() != "RUNNING":
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+    return True
 
 
 def _service_start_type() -> str:

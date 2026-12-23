@@ -116,7 +116,7 @@ class BackupManager(threading.Thread):
                 for f in backups_db[0:len(backups_db)-keep]:
                     try:
                         os.remove(os.path.join(self.backup_dir, f))
-                    except Exception:
+                    except Exception:  # noqa: S110 - best effort, nothing to handle
                         pass
 
             backups_csv = sorted(
@@ -127,7 +127,7 @@ class BackupManager(threading.Thread):
                 for f in backups_csv[0:len(backups_csv)-keep]:
                     try:
                         os.remove(os.path.join(self.backup_dir, f))
-                    except Exception:
+                    except Exception:  # noqa: S110 - best effort, nothing to handle
                         pass
 
             backups_xlsx = sorted(
@@ -138,7 +138,7 @@ class BackupManager(threading.Thread):
                 for f in backups_xlsx[0:len(backups_xlsx)-keep]:
                     try:
                         os.remove(os.path.join(self.backup_dir, f))
-                    except Exception:
+                    except Exception:  # noqa: S110 - best effort, nothing to handle
                         pass
         finally:
             SessionLocal.remove()

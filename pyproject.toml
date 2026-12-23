@@ -8,7 +8,7 @@ version = "1.12.0"
 description = "Lightweight tire/wheel storage management web app for workshops"
 requires-python = ">=3.12"
 dependencies = [
-    "Flask>=2.3,<3.0",
+    "Flask>=3.1.3,<4.0",
     "Flask-Babel>=3.0,<5.0",
     "SQLAlchemy>=2.0,<3.0",
     "waitress==3.0.2",

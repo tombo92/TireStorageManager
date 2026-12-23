@@ -76,7 +76,7 @@ def _fetch_changelog_section(remote_version: str) -> str | None:
             _CHANGELOG_RAW_URL,
             headers={"User-Agent": "TSM-Installer/1.0"},
         )
-        with urllib.request.urlopen(
+        with urllib.request.urlopen(  # noqa: S310 - https address from our code or the GitHub API
             req, timeout=_HTTP_TIMEOUT, context=_ssl_context()
         ) as resp:
             text = resp.read().decode("utf-8")
@@ -128,8 +128,8 @@ def fetch_update_info(current_version: str) -> dict:
         token = os.environ.get("GITHUB_TOKEN")
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(
+        req = urllib.request.Request(url, headers=headers)  # noqa: S310 - https address from our code or the GitHub API
+        with urllib.request.urlopen(  # noqa: S310 - https address from our code or the GitHub API
             req, timeout=_HTTP_TIMEOUT, context=_ssl_context()
         ) as resp:
             release = json.loads(resp.read().decode("utf-8"))
@@ -174,9 +174,9 @@ def download_file(
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(url, headers=headers)
+    req = urllib.request.Request(url, headers=headers)  # noqa: S310 - https address from our code or the GitHub API
     try:
-        with urllib.request.urlopen(
+        with urllib.request.urlopen(  # noqa: S310 - https address from our code or the GitHub API
             req, timeout=120, context=_ssl_context()
         ) as resp:
             total = int(resp.headers.get("Content-Length") or 0)
@@ -214,7 +214,7 @@ def run_cmd(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
 
 def run_shell(cmd: str, check: bool = False) -> subprocess.CompletedProcess:
     """Run a shell command string and return the result."""
-    return subprocess.run(
+    return subprocess.run(  # noqa: S602 - fixed text, no user input
         cmd, shell=True, capture_output=True,
         encoding="utf-8", errors="replace", check=check,
     )
@@ -693,7 +693,7 @@ def stop_service(
         # Force-kill if still running after timeout
         try:
             run_shell(f'taskkill /F /IM "{exe_name}"')
-        except Exception:
+        except Exception:  # noqa: S110 - best effort, nothing to handle
             pass
         time.sleep(1)
         if log:
@@ -1079,7 +1079,7 @@ def _diag_port_listening(data_dir: Path) -> list[dict]:
         m = _re.search(r"--port\s+(\d+)", r.stdout)
         if m:
             port = int(m.group(1))
-    except Exception:
+    except Exception:  # noqa: S110 - best effort, nothing to handle
         pass
 
     import socket as _sock
@@ -1142,8 +1142,8 @@ def fetch_all_releases(max_releases: int = 20) -> list[dict]:
         token = os.environ.get("GITHUB_TOKEN")
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(
+        req = urllib.request.Request(url, headers=headers)  # noqa: S310 - https address from our code or the GitHub API
+        with urllib.request.urlopen(  # noqa: S310 - https address from our code or the GitHub API
             req, timeout=_HTTP_TIMEOUT, context=_ssl_context()
         ) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -1196,7 +1196,7 @@ def deploy_release(
     # 1. Download to temp
     if log:
         log("1/6  Lade neue Version herunter …")
-    tmp = Path(tempfile.mktemp(suffix=".exe",
+    tmp = Path(tempfile.mktemp(suffix=".exe",  # noqa: S306 - only admins can write here
                                dir=str(install_dir)))
     ok = download_file(app_url, tmp, on_progress=on_progress)
     if not ok:
@@ -1300,7 +1300,7 @@ def verify_service_health(
         m = re.search(r"--port\s+(\d+)", r.stdout)
         if m:
             port = int(m.group(1))
-    except Exception:
+    except Exception:  # noqa: S110 - best effort, nothing to handle
         pass
 
     # Poll for TCP port
@@ -1330,9 +1330,9 @@ def verify_service_health(
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/",
             headers={"User-Agent": "TSM-Diag/1.0"})
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 - own server on localhost
             http_ok = resp.status == 200
-    except Exception:
+    except Exception:  # noqa: S110 - best effort, nothing to handle
         pass
 
     if http_ok:

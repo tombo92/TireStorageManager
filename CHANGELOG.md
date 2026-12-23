@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - **Random session key per installation**: without `TSM_SECRET_KEY` the app signed sessions with a default key that is public in this repository. It now creates a random key once in `TSM_DATA_DIR/secret.key`. Existing installations switch on the next start; open pages may need one reload.
 - README describes the risk of running without a login and how to limit network access.
+- Flask 3.1 replaces 2.3, which has a known vulnerability.
 
 ## [1.11.0] – 2026-12-18
 

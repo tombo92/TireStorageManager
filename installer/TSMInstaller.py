@@ -129,7 +129,7 @@ def open_url(url: str) -> None:
         ctypes.windll.shell32.ShellExecuteW(  # type: ignore[attr-defined]
             None, "open", url, None, None, 1
         )
-    except Exception:
+    except Exception:  # noqa: S110 - best effort, nothing to handle
         pass  # fallback: silently ignore on non-Windows or unexpected error
 
 
@@ -961,7 +961,7 @@ class ProgressWindow(tk.Toplevel):
             self.after_cancel(self._bounce_job)
         try:
             self.grab_release()
-        except Exception:
+        except Exception:  # noqa: S110 - best effort, nothing to handle
             pass
         self.destroy()
         self.parent_app.btn_install.configure(state="normal")
@@ -1182,7 +1182,7 @@ class UninstallProgressWindow(tk.Toplevel):
     def _close(self):
         try:
             self.grab_release()
-        except Exception:
+        except Exception:  # noqa: S110 - best effort, nothing to handle
             pass
         self.destroy()
         self.parent_app.btn_install.configure(state="normal")
@@ -1366,7 +1366,7 @@ class RestoreProgressWindow(tk.Toplevel):
     def _close(self):
         try:
             self.grab_release()
-        except Exception:
+        except Exception:  # noqa: S110 - best effort, nothing to handle
             pass
         self.destroy()
         self.parent_app.btn_install.configure(state="normal")

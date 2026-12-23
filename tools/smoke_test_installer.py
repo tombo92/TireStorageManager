@@ -45,7 +45,7 @@ APP_NAME = "TireStorageManager"
 SERVICE_NAME = "TireStorageManager"
 TASK_NAME = f"{APP_NAME}_DailyUpdate"
 
-PASS = "OK"
+PASS = "OK"  # noqa: S105 - not a password
 FAIL = "FAIL"
 
 _failures: list[str] = []
