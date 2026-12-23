@@ -393,7 +393,7 @@ class InstallerApp(tk.Tk):
         ).pack(fill="x", pady=(2, 4), ipady=4)
         tk.Label(
             body,
-            text="Leer lassen, um den Standard-Schlüssel zu verwenden. "
+            text="Leer lassen, dann erzeugt die App einen zufälligen Schlüssel. "
                  "Empfohlen: eigenen Schlüssel setzen.",
             bg=BG_CARD, fg="#94a3b8", font=("Segoe UI", 9),
         ).pack(anchor="w", pady=(0, 6))

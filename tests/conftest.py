@@ -54,7 +54,7 @@ def db_engine():
         cur.close()
 
     Base.metadata.create_all(bind=eng)
-    assert ":memory:" in str(eng.url), (
+    assert eng.url.database == ":memory:", (
         f"Tests must use an in-memory SQLite DB, got: {eng.url}"
     )
     yield eng

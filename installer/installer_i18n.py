@@ -140,7 +140,7 @@ HELP_SECTIONS: list[dict] = [
                     "de": (
                         "Optionaler Schlüssel zur Absicherung der "
                         "Web-Sitzungen (Flask Session Secret). Leer lassen, "
-                        "um den Standardschlüssel zu verwenden. Aus "
+                        "dann erzeugt die App einen zufälligen Schlüssel. Aus "
                         "Sicherheitsgründen wird ein vorhandener "
                         "Schlüssel NIE aus der Registrierung geladen oder "
                         "angezeigt — bei einer Aktualisierung muss er bei "
@@ -151,8 +151,8 @@ HELP_SECTIONS: list[dict] = [
                     ),
                     "en": (
                         "Optional key used to secure web sessions (Flask "
-                        "session secret). Leave blank to use the default "
-                        "key. For security reasons an existing key is "
+                        "session secret). Leave blank and the app creates a "
+                        "random key. For security reasons an existing key is "
                         "NEVER loaded from or shown via the registry — "
                         "re-enter it manually when upgrading if you use a "
                         "custom one. Leaving this field blank does not "
