@@ -70,5 +70,5 @@ def load_secret_key(data_dir: Path) -> str:
 
 
 SECRET_KEY = load_secret_key(DATA_DIR)
-HOST = "0.0.0.0"
+HOST = "0.0.0.0"  # noqa: S104 - LAN access on purpose, see README
 PORT = 5000

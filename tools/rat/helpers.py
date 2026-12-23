@@ -141,7 +141,7 @@ def _post(base: str, path: str, data: dict,
           *, timeout: int = 10) -> tuple[int, bytes]:
     url = base.rstrip("/") + path
     body = urllib.parse.urlencode(data).encode()
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310 - own server on localhost
         url, data=body,
         headers={"Content-Type": "application/x-www-form-urlencoded"})
     try:

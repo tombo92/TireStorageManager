@@ -130,7 +130,7 @@ class Runner:
         for s in (signal.SIGINT, signal.SIGTERM):
             try:
                 signal.signal(s, self._handle_signal)
-            except Exception:
+            except Exception:  # noqa: S110 - best effort, nothing to handle
                 pass  # may fail on Windows for some signals
 
     # ---- Run modes ----
@@ -210,7 +210,7 @@ def parse_args():
         help="Run Flask dev server")
     parser.add_argument(
         "--host",
-        default=os.getenv("TSM_HOST", "0.0.0.0"))
+        default=os.getenv("TSM_HOST", "0.0.0.0"))  # noqa: S104 - LAN access on purpose, see README
     parser.add_argument(
         "--port", type=int,
         default=int(os.getenv("TSM_PORT", "5000")))

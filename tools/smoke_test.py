@@ -79,7 +79,7 @@ def _post(base: str, path: str, data: dict,
     """POST with application/x-www-form-urlencoded body."""
     url = base.rstrip("/") + path
     body = urllib.parse.urlencode(data).encode()
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310 - own server on localhost
         url, data=body,
         headers={"Content-Type": "application/x-www-form-urlencoded"})
     try:
@@ -661,7 +661,7 @@ def _thread_post(base: str, path: str, data: dict,
     payload["_csrf_token"] = token
 
     encoded = urllib.parse.urlencode(payload).encode()
-    req = urllib.request.Request(
+    req = urllib.request.Request(  # noqa: S310 - own server on localhost
         base + path, data=encoded,
         headers={"Content-Type": "application/x-www-form-urlencoded"})
     try:
