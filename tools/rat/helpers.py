@@ -291,6 +291,20 @@ def _service_state() -> str:
     return ""
 
 
+def _wait_service_running(timeout: int = 10) -> bool:
+    """Wait until the SCM reports RUNNING.
+
+    The app can answer before NSSM has told the SCM, so a single query right
+    after the first HTTP 200 may still see START_PENDING.
+    """
+    deadline = time.monotonic() + timeout
+    while _service_state() != "RUNNING":
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(1)
+    return True
+
+
 def _service_start_type() -> str:
     """Return the START_TYPE string for the service (e.g. 'AUTO_START').
 

@@ -32,6 +32,7 @@ from .helpers import (
     _task_exists,
     _wait_http_down,
     _wait_http_up,
+    _wait_service_running,
     _warnings,
 )
 
@@ -83,7 +84,7 @@ def phase2_installer(
         f"HTTP 200 on :{port}/ within 60 s (via service)",
         _wait_http_up(base, timeout=60),
     )
-    _check("Service state RUNNING", _service_state() == "RUNNING")
+    _check("Service state RUNNING", _wait_service_running())
     # Basic page smoke via service
     code, _ = _get(base, "/wheelsets")
     _check("GET /wheelsets through service -> 200", code == 200, f"got {code}")
@@ -122,17 +123,9 @@ def phase2_installer(
         "Service still responds after reinstall",
         _wait_http_up(base, timeout=60),
     )
-    # NSSM updates the SCM state slightly after the process starts;
-    # give it up to 10 s to transition to RUNNING.
-    _svc_running = False
-    for _ in range(10):
-        if _service_state() == "RUNNING":
-            _svc_running = True
-            break
-        time.sleep(1)
     _check(
         "Service state RUNNING after reinstall",
-        _svc_running,
+        _wait_service_running(),
     )
     _check(
         "Service start type is AUTO_START after reinstall",

@@ -26,10 +26,10 @@ from .helpers import (
     _section,
     _service_exists,
     _service_start_type,
-    _service_state,
     _start_app,
     _stop_app,
     _wait_http_up,
+    _wait_service_running,
     _wal_checkpoint,
 )
 from .phase1 import (
@@ -346,12 +346,19 @@ def phase4_installer_upgrade(
             _check("4c: direct SQLite query failed", False, str(exc))
 
     dest_exe = upgrade_dir / f"{APP_NAME}.exe"
-    try:
-        shutil.copy2(str(app_exe), str(dest_exe))
-        copied = True
-    except OSError as exc:
-        copied = False
-        _check("4c: updated EXE staged for upgrade", False, str(exc))
+    # Windows (or its virus scanner) can hold the EXE for a moment after the
+    # process is gone, so WinError 32 gets a few more tries.
+    copied = False
+    for attempt in range(1, 11):
+        try:
+            shutil.copy2(str(app_exe), str(dest_exe))
+            copied = True
+            break
+        except OSError as exc:
+            if attempt == 10:
+                _check("4c: updated EXE staged for upgrade", False, str(exc))
+            else:
+                time.sleep(1)
 
     if copied:
         rc2, _ = _run_installer(
@@ -363,7 +370,7 @@ def phase4_installer_upgrade(
         "4d: service responds after upgrade",
         _wait_http_up(base, timeout=60),
     )
-    _check("4d: service state RUNNING", _service_state() == "RUNNING")
+    _check("4d: service state RUNNING", _wait_service_running())
     _check(
         "4d: service start type is AUTO_START after upgrade",
         "AUTO_START" in _service_start_type(),
