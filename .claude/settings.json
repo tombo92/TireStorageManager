@@ -10,6 +10,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$CLAUDE_PROJECT_DIR\"/.ai-toolchain/hooks/secret_scan.py ] || python3 \"$CLAUDE_PROJECT_DIR\"/.ai-toolchain/hooks/secret_scan.py",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }
