@@ -185,3 +185,28 @@ class TestGetUpdateInfo:
         ):
             info = get_update_info()
         assert info["frozen"] is _is_frozen()
+
+
+class TestDownloadChecks:
+    def test_only_https_github_hosts_are_accepted(self):
+        from tsm.self_update import _is_github_https
+        assert _is_github_https("https://github.com/o/r/releases/download/v1/x.exe")
+        assert _is_github_https("https://objects.githubusercontent.com/a")
+        assert not _is_github_https("http://github.com/x")
+        assert not _is_github_https("https://github.com.evil.example/x")
+        assert not _is_github_https("")
+
+    def test_expected_digest_is_read_only_when_well_formed(self):
+        from tsm.self_update import _expected_sha256
+        good = "a" * 64
+        assert _expected_sha256({"digest": f"sha256:{good.upper()}"}) == good
+        assert _expected_sha256({"digest": "sha256:xyz"}) is None
+        assert _expected_sha256({}) is None
+
+    def test_file_hash(self, tmp_path):
+        import hashlib
+
+        from tsm.self_update import _sha256_file
+        f = tmp_path / "x"
+        f.write_bytes(b"abc")
+        assert _sha256_file(f) == hashlib.sha256(b"abc").hexdigest()
