@@ -19,6 +19,7 @@ Usage from run.py:
     check_for_update()          # blocks briefly, then returns
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -29,6 +30,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -172,6 +174,33 @@ def _fetch_remote_version_via_raw() -> str | None:
     except Exception as e:
         log.debug("Raw config.py fetch failed: %s", e)
     return None
+
+
+_DOWNLOAD_HOSTS = ("github.com", "api.github.com", "objects.githubusercontent.com",
+                   "release-assets.githubusercontent.com")
+
+
+def _is_github_https(url: str) -> bool:
+    """True for an https address on GitHub's own download hosts."""
+    parts = urllib.parse.urlsplit(url or "")
+    return parts.scheme == "https" and (parts.hostname or "") in _DOWNLOAD_HOSTS
+
+
+def _expected_sha256(asset: dict) -> str | None:
+    """SHA-256 GitHub publishes for a release asset ("sha256:<hex>"), if any."""
+    digest = str(asset.get("digest") or "")
+    algo, _, value = digest.partition(":")
+    if algo.lower() == "sha256" and re.fullmatch(r"[0-9a-fA-F]{64}", value):
+        return value.lower()
+    return None
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _download_asset(url: str, dest: Path) -> bool:
@@ -471,6 +500,9 @@ def check_for_update() -> bool:
         return False
 
     download_url = asset.get("browser_download_url") or asset.get("url")
+    if not _is_github_https(download_url):
+        log.error("Download address is not an https GitHub address — aborting update.")
+        return False
     asset_size = asset.get("size", 0)
     log.info(
         "Downloading %s (%.1f MB) ...",
@@ -491,6 +523,14 @@ def check_for_update() -> bool:
         # Basic sanity: file should be > 1 MB for a PyInstaller EXE
         if tmp_file.stat().st_size < 1_000_000:
             log.error("Downloaded file too small — aborting update.")
+            tmp_file.unlink(missing_ok=True)
+            return False
+
+        expected = _expected_sha256(asset)
+        if expected is None:
+            log.warning("GitHub published no SHA-256 for the asset — not verified.")
+        elif _sha256_file(tmp_file) != expected:
+            log.error("SHA-256 of the download does not match the release — aborting update.")
             tmp_file.unlink(missing_ok=True)
             return False
 

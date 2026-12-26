@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Selbst-Update: Download nur von GitHub-https-Adressen; stimmt der von GitHub veröffentlichte SHA-256 nicht, wird nicht installiert.
+- Release-Notizen im Update-Hinweis: nur http(s)-Links werden verlinkt.
+
 ## [1.14.0] – 2026-12-25
 
 ## [1.13.0] – 2026-12-23

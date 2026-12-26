@@ -44,7 +44,7 @@ class TestDownloadAsset:
         mock_resp.read.side_effect = [fake_data, b""]
 
         with patch("urllib.request.urlopen", return_value=mock_resp):
-            result = _download_asset("https://example.com/app.exe", dest)
+            result = _download_asset("https://github.com/o/r/releases/download/v1/app.exe", dest)
 
         assert result is True
         assert dest.exists()
@@ -54,14 +54,14 @@ class TestDownloadAsset:
         dest = tmp_path / "app.exe"
         with patch("urllib.request.urlopen",
                    side_effect=OSError("no network")):
-            result = _download_asset("https://example.com/app.exe", dest)
+            result = _download_asset("https://github.com/o/r/releases/download/v1/app.exe", dest)
         assert result is False
 
     def test_dest_not_created_on_error(self, tmp_path):
         dest = tmp_path / "app.exe"
         with patch("urllib.request.urlopen",
                    side_effect=OSError("no network")):
-            _download_asset("https://example.com/app.exe", dest)
+            _download_asset("https://github.com/o/r/releases/download/v1/app.exe", dest)
         assert not dest.exists()
 
 
@@ -243,7 +243,7 @@ class TestCheckForUpdate:
     def test_download_failure_returns_false(self, tmp_path):
         fake_asset = {
             "name": "TireStorageManager.exe",
-            "browser_download_url": "https://example.com/app.exe",
+            "browser_download_url": "https://github.com/o/r/releases/download/v1/app.exe",
             "size": 5_000_000,
         }
         fake_release = {
@@ -271,7 +271,7 @@ class TestCheckForUpdate:
     def test_download_too_small_returns_false(self, tmp_path):
         fake_asset = {
             "name": "TireStorageManager.exe",
-            "browser_download_url": "https://example.com/app.exe",
+            "browser_download_url": "https://github.com/o/r/releases/download/v1/app.exe",
             "size": 100,
         }
         fake_release = {
@@ -303,7 +303,7 @@ class TestCheckForUpdate:
     def test_swap_failure_returns_false(self, tmp_path):
         fake_asset = {
             "name": "TireStorageManager.exe",
-            "browser_download_url": "https://example.com/app.exe",
+            "browser_download_url": "https://github.com/o/r/releases/download/v1/app.exe",
             "size": 5_000_000,
         }
         fake_release = {
@@ -332,11 +332,59 @@ class TestCheckForUpdate:
              patch("tsm.self_update._swap_exe", return_value=False):
             assert check_for_update() is False
 
+    # ── Digest published by GitHub does not match the download ─────────
+    def test_sha256_mismatch_is_not_installed(self, tmp_path):
+        fake_asset = {
+            "name": "TireStorageManager.exe",
+            "browser_download_url": "https://github.com/o/r/releases/download/v1/app.exe",
+            "size": 5_000_000,
+            "digest": "sha256:" + "0" * 64,
+        }
+        fake_release = {"tag_name": "v99.0.0", "assets": [fake_asset],
+                        "body": None, "html_url": None}
+        fake_exe = tmp_path / "TireStorageManager.exe"
+        _make_exe(fake_exe)
+
+        def fake_download(url, dest):
+            _make_exe(dest)
+            return True
+
+        with patch("tsm.self_update._is_frozen", return_value=True), \
+             patch("tsm.self_update._fetch_latest_release",
+                   return_value=fake_release), \
+             patch("tsm.self_update._fetch_remote_version_via_raw",
+                   return_value="99.0.0"), \
+             patch("tsm.self_update._cleanup_old_exe"), \
+             patch("tsm.self_update._current_exe", return_value=fake_exe), \
+             patch("tsm.self_update._download_asset", side_effect=fake_download), \
+             patch("tsm.self_update._swap_exe") as swap:
+            assert check_for_update() is False
+        swap.assert_not_called()
+
+    def test_non_github_download_address_is_refused(self, tmp_path):
+        fake_asset = {"name": "TireStorageManager.exe",
+                      "browser_download_url": "https://evil.example/app.exe",
+                      "size": 5_000_000}
+        fake_release = {"tag_name": "v99.0.0", "assets": [fake_asset],
+                        "body": None, "html_url": None}
+        fake_exe = tmp_path / "TireStorageManager.exe"
+        _make_exe(fake_exe)
+        with patch("tsm.self_update._is_frozen", return_value=True), \
+             patch("tsm.self_update._fetch_latest_release",
+                   return_value=fake_release), \
+             patch("tsm.self_update._fetch_remote_version_via_raw",
+                   return_value="99.0.0"), \
+             patch("tsm.self_update._cleanup_old_exe"), \
+             patch("tsm.self_update._current_exe", return_value=fake_exe), \
+             patch("tsm.self_update._download_asset") as dl:
+            assert check_for_update() is False
+        dl.assert_not_called()
+
     # ── Happy path ─────────────────────────────────────────────────────
     def test_happy_path_returns_true_and_restarts(self, tmp_path):
         fake_asset = {
             "name": "TireStorageManager.exe",
-            "browser_download_url": "https://example.com/app.exe",
+            "browser_download_url": "https://github.com/o/r/releases/download/v1/app.exe",
             "size": 5_000_000,
         }
         fake_release = {
@@ -375,7 +423,7 @@ class TestCheckForUpdate:
     def test_exception_in_download_returns_false(self, tmp_path):
         fake_asset = {
             "name": "TireStorageManager.exe",
-            "browser_download_url": "https://example.com/app.exe",
+            "browser_download_url": "https://github.com/o/r/releases/download/v1/app.exe",
             "size": 5_000_000,
         }
         fake_release = {
@@ -398,3 +446,4 @@ class TestCheckForUpdate:
              patch("tsm.self_update._download_asset",
                    side_effect=RuntimeError("disk full")):
             assert check_for_update() is False
+

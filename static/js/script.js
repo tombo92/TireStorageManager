@@ -353,6 +353,7 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
       // Headers (### → <h6>, ## → <h5>)
       .replace(/^### (.+)$/gm, '<h6 class="mt-2 mb-1">$1</h6>')
       .replace(/^## (.+)$/gm, '<h5 class="mt-2 mb-1">$1</h5>')
@@ -362,8 +363,11 @@
       // Unordered list items
       .replace(/^[*-] (.+)$/gm, '<li>$1</li>')
       // Links [text](url)
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g,
-        '<a href="$2" target="_blank" class="alert-link">$1</a>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, text, url) {
+        return /^https?:\/\//i.test(url)
+          ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer" class="alert-link">' + text + '</a>'
+          : m;
+      })
       // Line breaks
       .replace(/\n/g, '<br>');
     // Wrap consecutive <li> in <ul>
