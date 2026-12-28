@@ -13,7 +13,6 @@ import logging
 import os
 import sqlite3
 import threading
-from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
 from openpyxl import Workbook
@@ -25,8 +24,9 @@ from openpyxl.utils import get_column_letter
 # --------------------------------------------------------
 from config import BACKUP_DIR
 from tsm.db import SessionLocal
+from tsm.layout import css_kind
 from tsm.models import AuditLog, Settings, WheelSet
-from tsm.positions import RE_CONTAINER, RE_GARAGE, position_sort_key
+from tsm.positions import get_layout, group_by_area
 
 
 # ========================================================
@@ -190,41 +190,27 @@ def export_csv_snapshot(target_path: str | None = None) -> str:
 
 
 def export_xlsx_snapshot(target_path: str | None = None) -> str:
-    """Export a print-ready XLSX inventory grouped by container and garage."""
+    """Export a print-ready XLSX inventory grouped by storage area and unit."""
     db = SessionLocal()
     try:
         rows = db.query(WheelSet).all()
-        rows = sorted(rows, key=lambda r: position_sort_key(r.storage_position))
+        groups = group_by_area(rows, get_layout(db))
 
         if target_path is None:
             ts = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
             target_path = os.path.join(BACKUP_DIR, f"wheel_storage_{ts}.xlsx")
 
-        # Group by container (C1–C4) or garage shelf (GR1–GR8)
-        groups_map: dict = defaultdict(list)
-        for r in rows:
-            m = RE_CONTAINER.match(r.storage_position)
-            if m:
-                key = ("container", int(m.group(1)), f"Container {m.group(1)}")
-            else:
-                m2 = RE_GARAGE.match(r.storage_position)
-                if m2:
-                    key = ("garage", int(m2.group(1)),
-                           f"Garage \u2013 Regal {m2.group(1)}")
-                else:
-                    key = ("other", 0, "Sonstige Positionen")
-            groups_map[key].append(r)
-
-        sorted_groups = sorted(
-            groups_map.items(),
-            key=lambda x: (0 if x[0][0] == "container"
-                           else 1 if x[0][0] == "garage" else 2, x[0][1])
-        )
-
         # ── styles ────────────────────────────────────────────────────────
         CONTAINER_FILL = PatternFill("solid", fgColor="BDD7EE")
         GARAGE_FILL = PatternFill("solid", fgColor="C6EFCE")
         OTHER_FILL = PatternFill("solid", fgColor="FFFFCC")
+        AREA_FILLS = {
+            "container": CONTAINER_FILL, "garage": GARAGE_FILL,
+            "area-3": PatternFill("solid", fgColor="FCE4D6"),
+            "area-4": PatternFill("solid", fgColor="E2D5F1"),
+            "area-5": PatternFill("solid", fgColor="D9F2F2"),
+            "area-6": PatternFill("solid", fgColor="F8D7E3"),
+        }
         HEADER_FILL = PatternFill("solid", fgColor="2F75B6")
         ALT_FILL = PatternFill("solid", fgColor="F2F2F2")
         THIN = Side(style="thin")
@@ -267,12 +253,8 @@ def export_xlsx_snapshot(target_path: str | None = None) -> str:
 
         current_row = 3  # blank separator after header rows
 
-        for (gtype, _gid, glabel), group_rows in sorted_groups:
-            group_fill = (
-                CONTAINER_FILL if gtype == "container"
-                else GARAGE_FILL if gtype == "garage"
-                else OTHER_FILL
-            )
+        for area_index, glabel, group_rows in groups:
+            group_fill = AREA_FILLS.get(css_kind(area_index), OTHER_FILL)
 
             # Blank row before each section (skip before first if immediately after header)
             current_row += 1

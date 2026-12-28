@@ -17,7 +17,6 @@ via ``_refresh_dark_mode()`` at startup and after every settings save.
 # ========================================================
 import logging as _logging
 import os
-from collections import defaultdict
 from datetime import datetime
 
 from flask import (
@@ -38,21 +37,31 @@ from config import BACKUP_DIR
 from tsm.backup_manager import export_csv_snapshot
 from tsm.db import SessionLocal, get_or_create_settings, log_action
 from tsm.i18n import gettext as _
+from tsm.layout import (
+    PARTS,
+    LayoutError,
+    build,
+    css_kind,
+    default_layout,
+    format_values,
+    parse_values,
+)
 from tsm.models import AuditLog, Settings, WheelSet
+from tsm.plates import PATTERNS, normalize_format
 from tsm.positions import (
-    RE_CONTAINER,
-    RE_GARAGE,
-    SORTED_POSITIONS,
     first_free_position,
     free_positions,
     get_disabled_positions,
     get_effective_positions,
+    get_layout,
     get_occupied_positions,
+    group_by_area,
+    is_known_position,
     is_usable_position,
-    is_valid_position,
-    position_sort_key,
+    occupied_outside,
     reset_custom_positions,
     save_custom_positions,
+    save_layout,
 )
 from tsm.self_update import (
     _is_frozen,
@@ -124,6 +133,60 @@ def _apply_optional_tire_fields(w, s) -> None:
         )
 
 
+def _form_context(db, s, choices: list[str]) -> dict:
+    """Template values of the wheel set form: positions per area, plate rule."""
+    layout = get_layout(db)
+    groups: dict[str, list[str]] = {}
+    for code in choices:
+        area = layout.area_index(code)
+        label = ("Sonstige Positionen" if area is None
+                 else layout.areas[area]["name"])
+        groups.setdefault(label, []).append(code)
+    fmt = normalize_format(s.plate_format)
+    return {
+        "position_groups": [{"label": k, "positions": v}
+                            for k, v in groups.items()],
+        "plate_format": fmt,
+        "plate_pattern": PATTERNS[fmt],
+    }
+
+
+def _position_groups(codes: list[str], layout) -> list[dict]:
+    """Consecutive positions of the same unit, for the manage page."""
+    groups: list[dict] = []
+    for code in codes:
+        label = layout.group_label(code) or "Sonstige Positionen"
+        if not groups or groups[-1]["label"] != label:
+            groups.append({"label": label, "positions": [],
+                           "kind": css_kind(layout.area_index(code))})
+        groups[-1]["positions"].append(code)
+    return groups
+
+
+def _refuse_if_occupied(db, new_positions: list[str]) -> bool:
+    """Flash an error if occupied positions would disappear."""
+    lost = occupied_outside(db, new_positions)
+    if lost:
+        shown = ", ".join(lost[:10]) + (" \u2026" if len(lost) > 10 else "")
+        flash(_("layout_occupied", positions=shown), "error")
+    return bool(lost)
+
+
+def _areas_from_form(form) -> list[dict]:
+    fields = ("name", "prefix", "unit_label", *PARTS)
+    columns = {f: form.getlist(f"area_{f}") for f in fields}
+    areas = []
+    for i in range(len(columns["name"])):
+        row = {f: (columns[f][i] if i < len(columns[f]) else "").strip()
+               for f in fields}
+        if not any(row.values()):
+            continue  # empty "new area" row
+        for part in PARTS:
+            row[part] = parse_values(row[part])
+        areas.append(row)
+    return areas
+
+
 # ========================================================
 # ROUTE HANDLERS
 # ========================================================
@@ -193,10 +256,14 @@ def list_wheelsets():
                 (WheelSet.car_type.ilike(like)) |
                 (WheelSet.note.ilike(like))
             )
-        if filter_pos == "container":
-            query = query.filter(WheelSet.storage_position.like("C%"))
-        elif filter_pos == "garage":
-            query = query.filter(WheelSet.storage_position.like("GR%"))
+        layout = get_layout(db)
+        # "container"/"garage": links and bookmarks of earlier versions
+        filter_pos = {"container": "C", "garage": "GR"}.get(filter_pos, filter_pos)
+        if filter_pos:
+            area_codes = layout.area_codes(filter_pos)
+            if area_codes is not None:
+                query = query.filter(
+                    WheelSet.storage_position.in_(area_codes))
         if filter_season:
             query = query.filter(WheelSet.season == filter_season)
         if filter_renewal == "1":
@@ -233,6 +300,8 @@ def list_wheelsets():
             active="wheelsets",
             sort=sort,
             filter_pos=filter_pos,
+            areas=[{"value": a["prefix"], "name": a["name"]}
+                   for a in layout.areas],
             filter_season=filter_season,
             filter_renewal=filter_renewal,
         )
@@ -267,11 +336,12 @@ def create_wheelset():
                 flash(_("fill_required_fields"), "error")
                 return redirect(url_for("create_wheelset"))
 
-            if not is_valid_license_plate(license_plate):
-                flash(_("invalid_plate"), "error")
+            if not is_valid_license_plate(license_plate, s.plate_format):
+                flash(_("invalid_plate_" + normalize_format(s.plate_format)),
+                      "error")
                 return redirect(url_for("create_wheelset"))
 
-            if not is_valid_position(storage_position):
+            if not is_known_position(db, storage_position):
                 flash(_("invalid_position"), "error")
                 return redirect(url_for("create_wheelset"))
 
@@ -313,7 +383,8 @@ def create_wheelset():
 
         return render_template("wheelset_form.html", w=None, editing=False,
                                positions=pos_choices, suggested=suggested,
-                               settings=s, active="wheelsets")
+                               settings=s, active="wheelsets",
+                               **_form_context(db, s, pos_choices))
     finally:
         SessionLocal.remove()
 
@@ -336,6 +407,9 @@ def edit_wheelset(wid):
                  or p == w.storage_position)
         ]
         s = get_or_create_settings(db)
+        # A position outside the current layout can still be kept.
+        if w.storage_position not in pos_choices:
+            pos_choices.append(w.storage_position)
         if request.method == "POST":
             validate_csrf()
             customer_name = request.form.get("customer_name", "").strip()
@@ -352,11 +426,15 @@ def edit_wheelset(wid):
                 flash(_("fill_required_fields"), "error")
                 return redirect(url_for("edit_wheelset", wid=wid))
 
-            if not is_valid_license_plate(license_plate):
-                flash(_("invalid_plate"), "error")
+            if (license_plate != w.license_plate
+                    and not is_valid_license_plate(license_plate,
+                                                   s.plate_format)):
+                flash(_("invalid_plate_" + normalize_format(s.plate_format)),
+                      "error")
                 return redirect(url_for("edit_wheelset", wid=wid))
 
-            if not is_valid_position(storage_position):
+            if (storage_position != w.storage_position
+                    and not is_known_position(db, storage_position)):
                 flash(_("invalid_position"), "error")
                 return redirect(url_for("edit_wheelset", wid=wid))
 
@@ -397,7 +475,8 @@ def edit_wheelset(wid):
 
         return render_template("wheelset_form.html", w=w, editing=True,
                                positions=pos_choices, suggested=None,
-                               settings=s, active="wheelsets")
+                               settings=s, active="wheelsets",
+                               **_form_context(db, s, pos_choices))
     finally:
         SessionLocal.remove()
 
@@ -442,7 +521,8 @@ def positions():
     try:
         nf = first_free_position(db)
         fp = free_positions(db)
-        disabled = sorted(get_disabled_positions(db), key=position_sort_key)
+        disabled = sorted(get_disabled_positions(db),
+                          key=get_layout(db).sort_key)
         return render_template("positions.html",
                                next_free=nf,
                                free_positions=fp,
@@ -474,6 +554,9 @@ def settings():
                 from tsm.i18n import SUPPORTED_LOCALES
                 lang = request.form.get("language", "de")
                 s.language = lang if lang in SUPPORTED_LOCALES else "de"
+                if "plate_format" in request.form:
+                    s.plate_format = normalize_format(
+                        request.form.get("plate_format"))
                 s.enable_tire_details = (
                     request.form.get("enable_tire_details") == "1"
                 )
@@ -506,13 +589,28 @@ def settings_positions():
     db = SessionLocal()
     try:
         effective = get_effective_positions(db)
-        defaults = list(SORTED_POSITIONS)
-        is_custom = effective != defaults
+        layout = get_layout(db)
+        is_custom = effective != layout.codes
         disabled = get_disabled_positions(db)
         if request.method == "POST":
             validate_csrf()
             action = request.form.get("action")
+            if action in ("save_layout", "reset_layout"):
+                try:
+                    new_layout = (
+                        default_layout() if action == "reset_layout"
+                        else build(_areas_from_form(request.form)))
+                except LayoutError as e:
+                    flash(_(e.key, **e.params), "error")
+                else:
+                    if not _refuse_if_occupied(db, new_layout.codes):
+                        save_layout(db, new_layout)
+                        flash(_("layout_saved", n=len(new_layout.codes)),
+                              "success")
+                return redirect(url_for("settings_positions"))
             if action == "reset":
+                if _refuse_if_occupied(db, layout.codes):
+                    return redirect(url_for("settings_positions"))
                 reset_custom_positions(db)
                 flash(_("positions_reset"), "success")
                 return redirect(
@@ -528,6 +626,8 @@ def settings_positions():
                     flash(_("positions_min_one"), "error")
                     return redirect(
                         url_for("settings_positions"))
+                if _refuse_if_occupied(db, lines):
+                    return redirect(url_for("settings_positions"))
                 save_custom_positions(db, lines)
                 flash(_("positions_saved", n=len(lines)), "success")
                 return redirect(
@@ -545,6 +645,11 @@ def settings_positions():
             positions=effective,
             disabled=disabled,
             is_custom=is_custom,
+            groups=_position_groups(effective, layout),
+            areas=[
+                {**a, **{p: format_values(a[p]) for p in PARTS}}
+                for a in layout.areas],
+            is_default_layout=layout.data == default_layout().data,
             active="settings",
         )
     finally:
@@ -593,37 +698,13 @@ def inventory_print():
     db = SessionLocal()
     try:
         rows = db.query(WheelSet).all()
-        rows = sorted(rows,
-                      key=lambda r: position_sort_key(r.storage_position))
+        groups = [
+            {"label": label, "type": css_kind(area), "rows": items}
+            for area, label, items in group_by_area(rows, get_layout(db))
+        ]
     finally:
         SessionLocal.remove()
 
-    groups_map: dict = defaultdict(list)
-    for r in rows:
-        m = RE_CONTAINER.match(r.storage_position)
-        if m:
-            key = ("container", int(m.group(1)),
-                   f"Container {m.group(1)}")
-        else:
-            m2 = RE_GARAGE.match(r.storage_position)
-            if m2:
-                key = ("garage", int(m2.group(1)),
-                       f"Garage \u2013 Regal {m2.group(1)}")
-            else:
-                key = ("other", 0, "Sonstige Positionen")
-        groups_map[key].append(r)
-
-    sorted_keys = sorted(
-        groups_map.keys(),
-        key=lambda x: (
-            0 if x[0] == "container" else 1 if x[0] == "garage" else 2,
-            x[1]
-        )
-    )
-    groups = [
-        {"label": k[2], "type": k[0], "rows": groups_map[k]}
-        for k in sorted_keys
-    ]
     generated_at = datetime.now().strftime("%d.%m.%Y %H:%M")
     return render_template(
         "inventory_print.html",
@@ -718,6 +799,18 @@ def register_routes(app) -> None:
     """Register all route handlers and the dark-mode context processor."""
     with app.app_context():
         _refresh_dark_mode()
+
+    @app.context_processor
+    def inject_pos_class():
+        def pos_class(code: str) -> str:
+            if "_tsm_layout" not in g:
+                try:
+                    g._tsm_layout = get_layout(SessionLocal())
+                except Exception:
+                    _log.exception("Could not load the storage layout")
+                    g._tsm_layout = default_layout()
+            return "pos-" + css_kind(g._tsm_layout.area_index(code))
+        return {"pos_class": pos_class}
 
     @app.context_processor
     def inject_dark_mode():

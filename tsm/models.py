@@ -78,6 +78,10 @@ class Settings(Base):
     # Valid keys: tire_manufacturer, tire_size, tire_age, season,
     # rim_type, exchange_note (see Settings.OPTIONAL_FIELDS)
     visible_fields_json = Column(Text, nullable=True)
+    # Warehouse layout (see tsm/layout.py). Empty = Container/Garage default.
+    storage_layout_json = Column(Text, nullable=True)
+    # Licence plate rule (see tsm/plates.py). Empty = German.
+    plate_format = Column(String(10), nullable=True)
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC),
                         onupdate=lambda: datetime.now(UTC),
                         nullable=False)

@@ -10,40 +10,12 @@ Utils: leichter CSRF Schutz + Kennzeichen-Validierung
 # ========================================================
 import hmac
 import os
-import re
 import secrets
 import sys
 
 from flask import abort, request, session
 
-# ========================================================
-# CONSTANTS
-# ========================================================
-
-# German licence-plate pattern
-# Covers all current formats:
-#   Unterscheidungszeichen (1–3 letters)  e.g. M, AB, MIL, TEG …
-#   Erkennungsbuchstaben  (1–2 letters)   e.g. A, AB
-#   Erkennungsziffern     (1–4 digits)    e.g. 1, 12, 123, 1234
-#   Optional: E suffix (Elektro), H suffix (Historisch)
-#
-# Allowed separators between the three parts: space, hyphen, or none.
-# Examples:
-#   M AB 1234   M-AB-1234   MAB1234
-#   B A 1 H     KA XY 99 E
-#
-# The regex is intentionally liberal on the Unterscheidungszeichen
-# length (1–3) because there are ~500 valid codes and validating
-# them exhaustively is out of scope.  The format itself is enforced.
-_PLATE_RE = re.compile(
-    r"^[A-ZÄÖÜ]{1,3}"        # Unterscheidungszeichen
-    r"[\s\-]?"                 # optional separator
-    r"[A-Z]{1,2}"             # Erkennungsbuchstaben
-    r"[\s\-]?"                 # optional separator
-    r"\d{1,4}"                 # Erkennungsziffern
-    r"(?:[\s\-]?[EH])?$",     # optional E (Elektro) or H (Historisch)
-    re.IGNORECASE,
-)
+from tsm import plates
 
 
 # ========================================================
@@ -69,9 +41,9 @@ def resource_path(rel_path: str) -> str:
     return os.path.join(base, rel_path)
 
 
-def is_valid_license_plate(value: str) -> bool:
-    """Return True if *value* matches the German licence-plate pattern."""
-    return bool(_PLATE_RE.match(value.strip()))
+def is_valid_license_plate(value: str, fmt: str | None = None) -> bool:
+    """Return True if *value* is a plate of the given format (default: German)."""
+    return plates.matches(value, fmt)
 
 
 def normalize_license_plate(value: str) -> str:

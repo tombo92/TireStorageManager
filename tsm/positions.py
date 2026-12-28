@@ -11,19 +11,13 @@ Positions Logic
 import json
 import re
 
+from tsm.layout import Layout, default_layout, load
 from tsm.models import DisabledPosition, Settings, WheelSet
 
 # ========================================================
 # GLOBALS
 # ========================================================
-CONTAINER_NUMBERS = [1, 2, 3, 4]
-CONTAINER_SIDES = ["R", "L"]
-LEVELS = ["O", "M", "U"]
-CONTAINER_POSITIONS = ["LL", "L", "MM", "M", "RR", "R"]
-
-GARAGE_SHELVES = list(range(1, 9))  # 1..8
-GARAGE_POSITIONS = ["L", "M", "R"]
-
+# Patterns of the default layout (the fixed scheme of earlier versions).
 RE_CONTAINER = re.compile(r"^C([1-4])([RL])([OMU])(LL|L|MM|M|RR|R)$")
 RE_GARAGE = re.compile(r"^GR([1-8])([OMU])([LMR])$")
 ALL_POSITIONS = None
@@ -33,47 +27,23 @@ SORTED_POSITIONS = None
 # ========================================================
 # FUNCTIONS
 # ========================================================
+def get_layout(db) -> Layout:
+    """The warehouse layout of this installation."""
+    s = db.query(Settings).first()
+    return load(s.storage_layout_json if s else None)
+
+
 def all_valid_positions():
-    pos = []
-    for c in CONTAINER_NUMBERS:
-        for side in CONTAINER_SIDES:
-            for lvl in LEVELS:
-                for p in CONTAINER_POSITIONS:
-                    pos.append(f"C{c}{side}{lvl}{p}")
-    for g in GARAGE_SHELVES:
-        for lvl in LEVELS:
-            for p in GARAGE_POSITIONS:
-                pos.append(f"GR{g}{lvl}{p}")
-    return pos
+    """All codes of the default layout."""
+    return list(default_layout().codes)
 
 
-def is_valid_position(code: str) -> bool:
-    return bool(RE_CONTAINER.match(code) or RE_GARAGE.match(code))
+def is_valid_position(code: str, layout: Layout | None = None) -> bool:
+    return code in (layout or default_layout()).index
 
 
-def position_sort_key(code: str):
-    if code.startswith("C"):
-        m = RE_CONTAINER.match(code)
-        if not m:
-            return (0, 999, 9, 9, 9)
-        c = int(m.group(1))
-        side = m.group(2)
-        lvl = m.group(3)
-        p = m.group(4)
-        side_order = {"R": 0, "L": 1}[side]
-        lvl_order = {"O": 0, "M": 1, "U": 2}[lvl]
-        pos_order = {v: i for i, v in enumerate(CONTAINER_POSITIONS)}[p]
-        return (0, c, side_order, lvl_order, pos_order)
-    else:
-        m = RE_GARAGE.match(code)
-        if not m:
-            return (1, 999, 9, 9)
-        g = int(m.group(1))
-        lvl = m.group(2)
-        p = m.group(3)
-        lvl_order = {"O": 0, "M": 1, "U": 2}[lvl]
-        pos_order = {v: i for i, v in enumerate(GARAGE_POSITIONS)}[p]
-        return (1, g, lvl_order, pos_order)
+def position_sort_key(code: str, layout: Layout | None = None):
+    return (layout or default_layout()).sort_key(code)
 
 
 def get_occupied_positions(db) -> set[str]:
@@ -86,11 +56,17 @@ def get_disabled_positions(db) -> set[str]:
     return {r[0] for r in rows}
 
 
+def is_known_position(db, code: str) -> bool:
+    """Part of this installation's position list or layout."""
+    return (is_valid_position(code, get_layout(db))
+            or code in get_effective_positions(db))
+
+
 def disable_position(db, code: str, reason: str | None = None) -> bool:
     """
     Mark a position as unusable. Returns True if created, False if already disabled.
     """
-    if not is_valid_position(code):
+    if not is_known_position(db, code):
         return False
     if db.get(DisabledPosition, code):
         return False
@@ -113,9 +89,9 @@ def enable_position(db, code: str) -> bool:
 
 def is_usable_position(db, code: str) -> bool:
     """
-    Structurally valid and not disabled.
+    Known in this installation and not disabled.
     """
-    return is_valid_position(code) and (code not in get_disabled_positions(db))
+    return is_known_position(db, code) and (code not in get_disabled_positions(db))
 
 
 def first_free_position(db):
@@ -138,6 +114,22 @@ def free_positions(db):
     ]
 
 
+def group_by_area(rows, layout: Layout) -> list[tuple[int | None, str, list]]:
+    """Sort wheel sets by position and group them per area and unit.
+
+    Returns ``(area index or None, label, rows)``; positions outside the
+    layout come last.
+    """
+    groups: list[tuple[int | None, str, list]] = []
+    for row in sorted(rows, key=lambda r: layout.sort_key(r.storage_position)):
+        area = layout.area_index(row.storage_position)
+        label = layout.group_label(row.storage_position) or "Sonstige Positionen"
+        if not groups or groups[-1][:2] != (area, label):
+            groups.append((area, label, []))
+        groups[-1][2].append(row)
+    return groups
+
+
 # ========================================================
 # GENERATE POSITIONS AND SORT
 # ========================================================
@@ -152,7 +144,7 @@ def get_effective_positions(db) -> list[str]:
     """Return the active position list.
 
     If custom_positions_json is set in the DB, use that list.
-    Otherwise fall back to the default generated SORTED_POSITIONS.
+    Otherwise use the positions generated from the storage layout.
     """
     s = db.query(Settings).first()
     if s and s.custom_positions_json:
@@ -162,7 +154,7 @@ def get_effective_positions(db) -> list[str]:
                 return custom
         except (json.JSONDecodeError, TypeError):
             pass
-    return list(SORTED_POSITIONS)
+    return list(load(s.storage_layout_json if s else None).codes)
 
 
 def save_custom_positions(db, positions: list[str]) -> None:
@@ -178,6 +170,28 @@ def save_custom_positions(db, positions: list[str]) -> None:
         positions, ensure_ascii=False
     )
     db.commit()
+
+
+def save_layout(db, layout: Layout) -> None:
+    """Store the layout; a free position list would override it, so drop it."""
+    s = db.query(Settings).first()
+    if s is None:
+        s = Settings(backup_interval_minutes=60, backup_copies=10)
+        db.add(s)
+    s.storage_layout_json = (
+        None if layout.data == default_layout().data
+        else json.dumps(layout.data, ensure_ascii=False)
+    )
+    s.custom_positions_json = None
+    db.commit()
+
+
+def occupied_outside(db, new_positions: list[str]) -> list[str]:
+    """Occupied positions that would disappear with *new_positions*."""
+    current = set(get_effective_positions(db))
+    lost = (get_occupied_positions(db) & current) - set(new_positions)
+    layout = get_layout(db)
+    return sorted(lost, key=layout.sort_key)
 
 
 def reset_custom_positions(db) -> None:

@@ -19,16 +19,18 @@
                    required
                    autocomplete="off"
                    spellcheck="false"
-                   maxlength="15"
-                   placeholder="z. B. B-TB 3005"
+                   maxlength="{{ 20 if plate_format == 'free' else 15 }}"
+                   placeholder="{{ _('wf_plate_placeholder_' ~ plate_format) }}"
+                   data-plate-pattern="{{ plate_pattern }}"
+                   data-original="{{ w.license_plate if w else '' }}"
                    value="{{ w.license_plate if w else '' }}"
                    aria-describedby="plateFeedback">
         </div>
         <div id="plateFeedback" class="form-text plate-hint">
-            {{ _("wf_plate_hint") }}
+            {{ _("wf_plate_hint_" ~ plate_format) }}
         </div>
         <div class="invalid-feedback" id="plateError">
-            {{ _("wf_plate_invalid") }}
+            {{ _("wf_plate_invalid_" ~ plate_format) }}
         </div>
     </div>
     <div class="col-md-6">
@@ -41,16 +43,13 @@
             {% if suggested and not editing %}
             <option value="{{ suggested }}">{{ suggested }}</option>
             {% endif %}
-            <optgroup label="Container">
-                {% for p in positions if p.startswith('C') %}
+            {% for group in position_groups %}
+            <optgroup label="{{ group.label }}">
+                {% for p in group.positions %}
                 <option value="{{ p }}" {% if w and w.storage_position==p %}selected{% endif %}>{{ p }}</option>
                 {% endfor %}
             </optgroup>
-            <optgroup label="Garage">
-                {% for p in positions if p.startswith('GR') %}
-                <option value="{{ p }}" {% if w and w.storage_position==p %}selected{% endif %}>{{ p }}</option>
-                {% endfor %}
-            </optgroup>
+            {% endfor %}
         </select>
     </div>
     <div class="col-12">

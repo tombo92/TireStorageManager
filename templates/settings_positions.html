@@ -51,19 +51,12 @@
         </div>
     </div>
     <div class="card-body" id="posGrid">
-        {% set ns = namespace(last_group='') %}
-        {% for p in positions %}
-            {% if p.startswith('C') %}{% set grp = 'Container ' ~ p[1] %}
-            {% else %}{% set grp = 'Garage ' ~ p[2] %}{% endif %}
-            {% if grp != ns.last_group %}
-                {% if ns.last_group != '' %}</div>{% endif %}
-                <h6 class="pos-group-header mt-3 mb-2 text-body-secondary border-bottom pb-1"
-                    data-group="{{ grp }}">
-                    <i class="bi bi-{{ 'box' if p.startswith('C') else 'car-front' }} me-1"></i>{{ grp }}
-                </h6>
-                <div class="pos-toggle-group d-flex flex-wrap gap-2">
-                {% set ns.last_group = grp %}
-            {% endif %}
+        {% for group in groups %}
+            <h6 class="pos-group-header mt-3 mb-2 text-body-secondary border-bottom pb-1">
+                <span class="badge pos-{{ group.kind }} me-1">&nbsp;</span>{{ group.label }}
+            </h6>
+            <div class="pos-toggle-group d-flex flex-wrap gap-2">
+            {% for p in group.positions %}
             {% set is_dis = p in disabled %}
             <form method="post" class="d-inline pos-toggle-item" data-pos="{{ p }}"
                   data-disabled="{{ 'true' if is_dis else 'false' }}">
@@ -76,8 +69,61 @@
                     <i class="bi {{ 'bi-lock-fill' if is_dis else 'bi-unlock' }}"></i> {{ p }}
                 </button>
             </form>
+            {% endfor %}
+            </div>
         {% endfor %}
-        {% if positions %}</div>{% endif %}
+    </div>
+</div>
+
+{# ── Storage layout ─────────────────────────────────────────────────────────── #}
+{% macro area_fields(a) %}
+<fieldset class="layout-area border rounded p-3 mb-3">
+    <div class="row g-2">
+        {% for key, width in [('name', 4), ('prefix', 2), ('unit_label', 6),
+                              ('units', 3), ('sides', 3), ('levels', 3), ('slots', 3)] %}
+        <div class="col-6 col-md-{{ width }}">
+            <label class="form-label small mb-1">{{ _('layout_' ~ key) }}</label>
+            <input type="text" class="form-control form-control-sm" name="area_{{ key }}"
+                   value="{{ a[key] if a else '' }}" autocomplete="off">
+        </div>
+        {% endfor %}
+    </div>
+    <button class="btn btn-sm btn-link text-danger p-0 mt-2 layout-remove" type="button">
+        <i class="bi bi-trash"></i> {{ _("layout_remove") }}
+    </button>
+</fieldset>
+{% endmacro %}
+<div class="card mb-4" id="layoutCard">
+    <div class="card-header"><i class="bi bi-diagram-3 me-2"></i>{{ _("layout_title") }}</div>
+    <div class="card-body">
+        <p class="text-body-secondary small">{{ _("layout_intro") }}</p>
+        {% if is_custom %}<p class="text-warning-emphasis small">{{ _("layout_overrides_list") }}</p>{% endif %}
+        <form method="post" id="layoutForm">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="save_layout">
+            <div id="layoutAreas">
+                {% for a in areas %}{{ area_fields(a) }}{% endfor %}
+            </div>
+            <template id="layoutAreaTemplate">{{ area_fields(None) }}</template>
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="btn btn-outline-secondary" type="button" id="layoutAdd">
+                    <i class="bi bi-plus-lg"></i> {{ _("layout_add") }}
+                </button>
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-save2"></i> {{ _("layout_save") }}
+                </button>
+            </div>
+        </form>
+        {% if not is_default_layout %}
+        <form method="post" class="mt-3"
+              onsubmit="return confirm({{ _('layout_reset_confirm')|tojson|forceescape }});">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="reset_layout">
+            <button class="btn btn-outline-warning btn-sm" type="submit">
+                <i class="bi bi-arrow-counterclockwise"></i> {{ _("layout_reset") }}
+            </button>
+        </form>
+        {% endif %}
     </div>
 </div>
 
@@ -115,7 +161,7 @@
                 </form>
                 <hr>
                 <form method="post"
-                      onsubmit="return confirm({{ _('sp_reset_confirm')|tojson }});">
+                      onsubmit="return confirm({{ _('sp_reset_confirm')|tojson|forceescape }});">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="reset">
                     <button class="btn btn-outline-warning btn-sm" type="submit">
@@ -128,6 +174,15 @@
 </div>
 
 <script>
+const layoutAreas = document.getElementById('layoutAreas');
+document.getElementById('layoutAdd').addEventListener('click', () => {
+    layoutAreas.appendChild(
+        document.getElementById('layoutAreaTemplate').content.cloneNode(true));
+});
+layoutAreas.addEventListener('click', e => {
+    if (e.target.closest('.layout-remove')) e.target.closest('.layout-area').remove();
+});
+
 function sortLines() {
     const ta = document.querySelector('textarea[name="positions_text"]');
     const lines = ta.value.split('\n').map(l => l.trim()).filter(Boolean);

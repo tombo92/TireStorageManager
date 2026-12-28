@@ -288,6 +288,23 @@ def deploy_app_exe(
     return target
 
 
+def _copy_database(source: Path, target: Path) -> None:
+    """Consistent copy, including changes that are still in the WAL file."""
+    try:
+        src = sqlite3.connect(source)
+        try:
+            dest = sqlite3.connect(target)
+            try:
+                with dest:
+                    src.backup(dest)
+            finally:
+                dest.close()
+        finally:
+            src.close()
+    except sqlite3.Error:
+        shutil.copy2(source, target)  # damaged file: keep the bytes as they are
+
+
 def pre_upgrade_backup(
     data_dir: Path,
     log: Callable[[str], None] | None = None,
@@ -313,7 +330,7 @@ def pre_upgrade_backup(
     from datetime import datetime
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_path = backup_dir / f"pre_upgrade_{ts}.db"
-    shutil.copy2(db_path, backup_path)
+    _copy_database(db_path, backup_path)
     if log:
         log(f"   ✓ Upgrade-Sicherung erstellt: {backup_path.name}")
         log(f"     ({db_path.stat().st_size / 1024:.0f} KB)")
