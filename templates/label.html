@@ -6,12 +6,12 @@
     <title>{{ _("label_title") }} {{ w.storage_position }}</title>
     <style>
         body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #000; background: #fff; }
-        .slip { border: 2px solid #000; border-radius: 6px; padding: 14px; width: 95mm; }
+        .slip { box-sizing: border-box; border: 2px solid #000; border-radius: 6px; padding: 14px; width: 95mm; max-width: 100%; }
         .position { font: 700 30pt ui-monospace, monospace; }
         .plate { font: 700 18pt ui-monospace, monospace; margin: 4px 0; }
         .row { display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; }
         .small { font-size: 9pt; color: #333; }
-        svg { width: 32mm; height: 32mm; flex-shrink: 0; }
+        svg { width: 32mm; height: 32mm; max-width: 40%; flex-shrink: 0; }
         button, a { font: inherit; margin-right: 8px; }
         @media print { .no-print { display: none; } body { margin: 0; } }
     </style>
