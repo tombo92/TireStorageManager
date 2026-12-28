@@ -202,6 +202,10 @@ class Runner:
             self._server.run()
         except KeyboardInterrupt:
             log.info("KeyboardInterrupt — stopping prod server.")
+        except OSError:
+            # Stopping closes the socket while the loop still waits on it.
+            if not self._stopping:
+                raise
         finally:
             self.stop_backup()
             log.info("PROD server stopped.")

@@ -18,6 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Lagerstruktur frei einstellbar (Bereiche, Einheiten, Seiten, Ebenen, Plätze). Ohne eigene Einstellung bleibt es bei Container und Garage.
+- Kennzeichen-Format wählbar: Deutschland, Österreich, Schweiz oder frei.
+- Linux-Unterstützung: Programme für x86_64 und ARM64, Installationsskript mit systemd-Dienst, Selbst-Update.
+
+### Changed
+- Datenbank hat eine Schema-Version und wird vor einer Änderung gesichert.
+- Belegte Positionen können nicht mehr durch Ändern der Positionsliste verschwinden.
+- Copyright-Hinweis im Impressum und in der Fußzeile.
+
+### Fixed
+- Upgrade-Sicherung des Installers enthält auch Änderungen, die noch in der WAL-Datei stehen.
+- Rückfrage beim Zurücksetzen der Positionen wird wieder angezeigt.
+
 ## [1.15.0] – 2026-12-26
 
 ### Security
