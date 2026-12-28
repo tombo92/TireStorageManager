@@ -34,6 +34,7 @@ from flask import (
 from sqlalchemy.exc import IntegrityError
 
 from config import BACKUP_DIR
+from tsm import routes_extras
 from tsm.backup_manager import export_csv_snapshot
 from tsm.db import SessionLocal, get_or_create_settings, log_action
 from tsm.i18n import gettext as _
@@ -102,6 +103,13 @@ def _refresh_dark_mode() -> None:
 # ========================================================
 # TIRE-FIELD PERSISTENCE HELPER
 # ========================================================
+
+def _apply_contact_fields(w, s) -> None:
+    """Both optional; left untouched while the feature is switched off."""
+    if s.enable_contact:
+        w.customer_phone = request.form.get("customer_phone", "").strip()[:40] or None
+        w.customer_email = request.form.get("customer_email", "").strip()[:200] or None
+
 
 def _apply_optional_tire_fields(w, s) -> None:
     """Persist optional tire-detail fields onto *w* from the request form.
@@ -365,6 +373,7 @@ def create_wheelset():
                 request.form.get("tires_need_renewal") == "1"
             )
             _apply_optional_tire_fields(w, s)
+            _apply_contact_fields(w, s)
             db.add(w)
             try:
                 db.commit()
@@ -460,6 +469,7 @@ def edit_wheelset(wid):
             )
 
             _apply_optional_tire_fields(w, s)
+            _apply_contact_fields(w, s)
 
             try:
                 db.commit()
@@ -690,7 +700,8 @@ def backups():
     for grp in groups:
         grp["files"].sort(key=lambda x: type_order.get(x["type"], 9))
     return render_template(
-        "backups.html", backup_groups=groups, active="backups"
+        "backups.html", backup_groups=groups, active="backups",
+        **routes_extras.backup_extras()
     )
 
 
@@ -815,6 +826,8 @@ def register_routes(app) -> None:
     @app.context_processor
     def inject_dark_mode():
         return {"dark_mode": app.config.get("_TSM_DARK_MODE", False)}
+
+    routes_extras.register(app)
 
     # Wheelsets
     app.add_url_rule("/", "index", index)

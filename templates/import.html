@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3><i class="bi bi-upload"></i> {{ _("import_title") }}</h3>
+<p class="text-body-secondary">{{ _("import_intro") }}</p>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('import_wheelsets') }}"
+      class="d-flex gap-2 flex-wrap mb-4">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input class="form-control w-auto" type="file" name="file" accept=".csv,.xlsx" required>
+    <button class="btn btn-primary" type="submit">{{ _("import_check") }}</button>
+</form>
+{% if preview %}
+<div class="card mb-3">
+    <div class="card-body">
+        <p class="mb-2">{{ _("import_summary", n=preview.ready|length, skipped=preview.rejected|length) }}</p>
+        {% if preview.ready %}
+        <form method="post" action="{{ url_for('import_confirm') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="token" value="{{ preview.token }}">
+            <button class="btn btn-success" type="submit">{{ _("import_apply", n=preview.ready|length) }}</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% for title, rows in [(_("import_rejected"), preview.rejected), (_("import_ready"), preview.ready)] %}
+{% if rows %}
+<h5>{{ title }}</h5>
+<div class="table-responsive">
+    <table class="table table-sm table-striped">
+        <thead><tr>
+            <th>{{ _("import_line") }}</th><th>{{ _("wl_customer") }}</th><th>{{ _("wl_plate") }}</th>
+            <th>{{ _("wl_position") }}</th><th></th>
+        </tr></thead>
+        <tbody>
+        {% for r in rows[:200] %}
+            <tr><td>{{ r.line }}</td><td>{{ r.customer_name }}</td><td>{{ r.license_plate }}</td>
+                <td>{{ r.storage_position }}</td>
+                <td class="text-danger">{{ _(r.reason) if r.reason else "" }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% if rows|length > 200 %}<p class="small text-body-secondary">+{{ rows|length - 200 }} …</p>{% endif %}
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endblock %}

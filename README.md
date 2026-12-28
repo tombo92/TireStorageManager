@@ -41,6 +41,25 @@ Everything is set in the web interface, no code changes needed.
 - **Licence plates** (Settings): Germany (default), Austria, Switzerland or free.
 - **Title:** `TSM_APP_NAME` or the installer field.
 
+## Backups, restore and import
+
+- **Restore** (Backups page): pick a backup, check the number of wheel sets and
+  confirm. The current state is saved first (`backups/pre_restore_*.db`).
+  To move to another computer, copy a `wheel_storage_*.db` file into the
+  `backups` folder there and restore it.
+- **Second backup target** (Settings): every backup is also copied to a USB
+  drive or network share. On Windows use `\\server\share`; mapped drive
+  letters are not visible to the service. On Linux the user `tsm` needs write
+  access. Problems are shown on the Backups page.
+- **Import** (Backups page): CSV or Excel with customer, plate, vehicle and
+  position. It shows a preview first and only adds entries.
+- **Storage slip:** the QR button in the wheel set list prints a slip whose
+  code opens the entry on a phone in the same network.
+- **Contact data and call list** (Settings, off by default): optional phone and
+  e-mail per wheel set and a list for the season change.
+
+---
+
 ## Updates and your data
 
 The database lives in the data directory, never next to the program. Schema

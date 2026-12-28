@@ -94,6 +94,14 @@ MIGRATIONS: list[list[tuple[str, str, str]]] = [
         ("settings", "storage_layout_json", "TEXT"),
         ("settings", "plate_format", "VARCHAR(10)"),
     ],
+    # 3: second backup target, optional customer contact data
+    [
+        ("settings", "backup_mirror_dir", "TEXT"),
+        ("settings", "backup_mirror_error", "TEXT"),
+        ("settings", "enable_contact", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("wheel_sets", "customer_phone", "VARCHAR(40)"),
+        ("wheel_sets", "customer_email", "VARCHAR(200)"),
+    ],
 ]
 SCHEMA_VERSION = len(MIGRATIONS)
 

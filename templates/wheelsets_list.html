@@ -152,6 +152,9 @@
                     <a class="btn btn-sm btn-outline-secondary"
                        href="{{ url_for('edit_wheelset', wid=w.id) }}"
                        title="{{ _('wl_edit') }}"><i class="bi bi-pencil-square"></i></a>
+                    <a class="btn btn-sm btn-outline-secondary"
+                       href="{{ url_for('wheelset_label', wid=w.id) }}"
+                       title="{{ _('label_title') }}"><i class="bi bi-qr-code"></i></a>
                     <a class="btn btn-sm btn-outline-danger"
                        href="{{ url_for('delete_wheelset_confirm', wid=w.id) }}"
                        title="{{ _('wl_delete') }}"><i class="bi bi-trash"></i></a>

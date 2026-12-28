@@ -381,6 +381,92 @@ _CATALOGUE: dict[str, dict[str, str]] = {
     "layout_too_big":        {"de": "Höchstens {n} Positionen.", "en": "At most {n} positions."},
     "wl_filter_only":        {"de": "Nur {name}", "en": "{name} only"},
 
+    # ── Restore ────────────────────────────────────────────────
+    "restore_title":  {"de": "Sicherung wiederherstellen", "en": "Restore backup"},
+    "restore_button": {"de": "Wiederherstellen", "en": "Restore"},
+    "restore_counts": {"de": "Die Sicherung enthält {backup} Radsätze, aktuell sind es {current}.",
+                       "en": "The backup holds {backup} wheel sets, there are {current} now."},
+    "restore_warning": {
+        "de": "Alle Daten und Einstellungen werden auf den Stand der Sicherung gesetzt. Der jetzige Stand wird vorher gesichert.",
+        "en": "All data and settings go back to the state of the backup. The current state is saved first.",
+    },
+    "restore_done": {"de": "Wiederhergestellt: {n} Radsätze.", "en": "Restored: {n} wheel sets."},
+    "restore_failed": {"de": "Wiederherstellen fehlgeschlagen. Bitte erneut versuchen.", "en": "Restore failed. Please try again."},
+    "restore_not_found": {"de": "Sicherung nicht gefunden.", "en": "Backup not found."},
+    "restore_damaged": {"de": "Die Datei ist keine gültige Sicherung.", "en": "The file is not a valid backup."},
+    "restore_too_new": {"de": "Die Sicherung stammt aus einer neueren Version. Bitte zuerst aktualisieren.",
+                        "en": "The backup is from a newer version. Please update first."},
+    "restore_safety_copies": {"de": "Sicherungen vor Änderungen", "en": "Copies made before changes"},
+
+    # ── Second backup target ───────────────────────────────────
+    "mirror_title": {"de": "Zweites Backup-Ziel", "en": "Second backup target"},
+    "mirror_hint": {
+        "de": "Jedes Backup wird zusätzlich in diesen Ordner kopiert, z. B. auf einen USB-Stick oder ein Netzlaufwerk. "
+              "Unter Windows Netzlaufwerke als \\\\Server\\Freigabe angeben. Leer lassen zum Abschalten.",
+        "en": "Every backup is also copied to this folder, e.g. a USB drive or a network share. "
+              "On Windows give network shares as \\\\server\\share. Leave empty to switch off.",
+    },
+    "mirror_placeholder": {"de": "z. B. E:\\TSM-Backup oder /media/usb", "en": "e.g. E:\\TSM-Backup or /media/usb"},
+    "mirror_failed": {"de": "Letzte Kopie fehlgeschlagen:", "en": "Last copy failed:"},
+    "mirror_not_absolute": {"de": "Bitte einen vollständigen Pfad angeben.", "en": "Please enter a full path."},
+    "mirror_missing": {"de": "Ordner nicht gefunden.", "en": "Folder not found."},
+    "mirror_same": {"de": "Das ist der Ordner der App selbst. Bitte ein anderes Ziel wählen.",
+                    "en": "That is the app's own folder. Please choose another target."},
+    "mirror_read_only": {"de": "In diesen Ordner kann die App nicht schreiben.", "en": "The app cannot write to this folder."},
+
+    # ── Import ─────────────────────────────────────────────────
+    "import_title": {"de": "Import", "en": "Import"},
+    "import_intro": {
+        "de": "CSV oder Excel (.xlsx) mit den Spalten Kunde, Kennzeichen, Fahrzeug und Position. "
+              "Weitere Spalten wie Notiz, Hersteller, Größe oder Saison sind optional. Es wird nur ergänzt, nichts überschrieben.",
+        "en": "CSV or Excel (.xlsx) with the columns customer, licence plate, vehicle and position. "
+              "Further columns like note, manufacturer, size or season are optional. Import only adds, it never overwrites.",
+    },
+    "import_check": {"de": "Datei prüfen", "en": "Check file"},
+    "import_summary": {"de": "{n} Zeilen können importiert werden, {skipped} werden übersprungen.",
+                       "en": "{n} rows can be imported, {skipped} will be skipped."},
+    "import_apply": {"de": "{n} Radsätze importieren", "en": "Import {n} wheel sets"},
+    "import_done": {"de": "{n} Radsätze importiert, {skipped} übersprungen.", "en": "{n} wheel sets imported, {skipped} skipped."},
+    "import_ready": {"de": "Wird importiert", "en": "Will be imported"},
+    "import_rejected": {"de": "Wird übersprungen", "en": "Will be skipped"},
+    "import_line": {"de": "Zeile", "en": "Line"},
+    "import_no_file": {"de": "Bitte eine Datei wählen.", "en": "Please choose a file."},
+    "import_wrong_type": {"de": "Nur .csv und .xlsx werden gelesen.", "en": "Only .csv and .xlsx are read."},
+    "import_unreadable": {"de": "Die Datei kann nicht gelesen werden.", "en": "The file cannot be read."},
+    "import_no_header": {"de": "Keine Kopfzeile mit Kunde, Kennzeichen, Fahrzeug und Position gefunden.",
+                         "en": "No heading row with customer, plate, vehicle and position found."},
+    "import_too_big": {"de": "Höchstens {n} Zeilen und 5 MB.", "en": "At most {n} rows and 5 MB."},
+    "import_expired": {"de": "Bitte die Datei erneut hochladen.", "en": "Please upload the file again."},
+    "import_missing": {"de": "Pflichtangabe fehlt", "en": "Required value missing"},
+    "import_bad_plate": {"de": "Kennzeichen ungültig", "en": "Invalid plate"},
+    "import_unknown_position": {"de": "Position unbekannt", "en": "Unknown position"},
+    "import_disabled_position": {"de": "Position gesperrt", "en": "Position disabled"},
+    "import_occupied": {"de": "Position belegt", "en": "Position occupied"},
+
+    # ── Storage slip ───────────────────────────────────────────
+    "label_title": {"de": "Lagerzettel", "en": "Storage slip"},
+    "label_print": {"de": "Drucken", "en": "Print"},
+    "label_hint": {"de": "Der QR-Code öffnet den Eintrag auf einem Gerät im selben Netz.",
+                   "en": "The QR code opens the entry on a device in the same network."},
+
+    # ── Contact data and call list ─────────────────────────────
+    "contact_title": {"de": "Kontaktdaten und Anrufliste", "en": "Contact data and call list"},
+    "contact_enable": {"de": "Telefon und E-Mail erfassen", "en": "Record phone and e-mail"},
+    "contact_hint": {
+        "de": "Beide Felder sind freiwillig. Kontaktdaten sind personenbezogene Daten: nur mit Einverständnis erfassen. "
+              "Ausschalten blendet sie aus, gespeicherte Werte bleiben erhalten.",
+        "en": "Both fields are optional. Contact data is personal data: record it only with consent. "
+              "Switching off hides it; stored values are kept.",
+    },
+    "contact_phone": {"de": "Telefon", "en": "Phone"},
+    "contact_email": {"de": "E-Mail", "en": "E-mail"},
+    "contact_optional": {"de": "freiwillig", "en": "optional"},
+    "nav_call_list": {"de": "Anrufliste", "en": "Call list"},
+    "call_title": {"de": "Anrufliste Saisonwechsel", "en": "Season call list"},
+    "call_intro": {"de": "Eingelagerte Radsätze, die als Nächstes montiert werden. Einträge ohne Saison stehen immer mit dabei.",
+                   "en": "Stored wheel sets that are mounted next. Entries without a season are always included."},
+    "call_empty": {"de": "Keine Einträge für diese Saison.", "en": "No entries for this season."},
+
     # ── Delete confirmation ──────────────────────────────────────
     "del_title":        {"de": "Radsatz löschen",       "en": "Delete Wheel Set"},
     "del_warning": {

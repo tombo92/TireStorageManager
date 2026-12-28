@@ -11,6 +11,8 @@ Backup Manager
 import csv
 import logging
 import os
+import re
+import shutil
 import sqlite3
 import threading
 from datetime import UTC, datetime, timedelta
@@ -75,6 +77,32 @@ class BackupManager(threading.Thread):
                                   exc_info=True)
             self._stop_event.wait(30)
 
+    def _mirror(self, files: list[str]) -> None:
+        """Copy the new backup to the second target. Never fails the backup."""
+        db = SessionLocal()
+        try:
+            settings = db.query(Settings).first()
+            if settings is None or not settings.backup_mirror_dir:
+                return
+            target = settings.backup_mirror_dir
+            error = None
+            try:
+                # The folder is not created: an unplugged drive must not turn
+                # into a folder on the system disk.
+                if not os.path.isdir(target):
+                    raise OSError(f"Folder not found: {target}")
+                for path in files:
+                    part = os.path.join(target, os.path.basename(path) + ".part")
+                    shutil.copyfile(path, part)
+                    os.replace(part, part[:-len(".part")])
+            except OSError as e:
+                error = str(e)
+                self._log.warning("Copy to second backup target failed: %s", e)
+            settings.backup_mirror_error = error
+            db.commit()
+        finally:
+            SessionLocal.remove()
+
     def perform_backup(self):
         """Perform a backup of the database and export a CSV and XLSX snapshot. Old backups
         """
@@ -99,6 +127,8 @@ class BackupManager(threading.Thread):
         xlsxfile = os.path.join(self.backup_dir, f"wheel_storage_{ts}.xlsx")
         export_xlsx_snapshot(xlsxfile)
 
+        self._mirror([bfile, csvfile, xlsxfile])
+
         db = SessionLocal()
         try:
             db.add(AuditLog(action="backup",
@@ -108,38 +138,10 @@ class BackupManager(threading.Thread):
             settings = db.query(Settings).first()
             keep = max(1, settings.backup_copies if settings else 10)
 
-            backups_db = sorted(
-                [f for f in os.listdir(self.backup_dir)
-                 if f.startswith("wheel_storage_") and f.endswith(".db")]
-            )
-            if len(backups_db) > keep:
-                for f in backups_db[0:len(backups_db)-keep]:
-                    try:
-                        os.remove(os.path.join(self.backup_dir, f))
-                    except Exception:  # noqa: S110 - best effort, nothing to handle
-                        pass
-
-            backups_csv = sorted(
-                [f for f in os.listdir(self.backup_dir)
-                 if f.startswith("wheel_storage_") and f.endswith(".csv")]
-            )
-            if len(backups_csv) > keep:
-                for f in backups_csv[0:len(backups_csv)-keep]:
-                    try:
-                        os.remove(os.path.join(self.backup_dir, f))
-                    except Exception:  # noqa: S110 - best effort, nothing to handle
-                        pass
-
-            backups_xlsx = sorted(
-                [f for f in os.listdir(self.backup_dir)
-                 if f.startswith("wheel_storage_") and f.endswith(".xlsx")]
-            )
-            if len(backups_xlsx) > keep:
-                for f in backups_xlsx[0:len(backups_xlsx)-keep]:
-                    try:
-                        os.remove(os.path.join(self.backup_dir, f))
-                    except Exception:  # noqa: S110 - best effort, nothing to handle
-                        pass
+            prune_backups(self.backup_dir, keep)
+            mirror = settings.backup_mirror_dir if settings else None
+            if mirror and not settings.backup_mirror_error:
+                prune_backups(mirror, keep)
         finally:
             SessionLocal.remove()
 
@@ -147,6 +149,25 @@ class BackupManager(threading.Thread):
 # ========================================================
 # FUNCTIONS
 # ========================================================
+# Only files named like our backups are ever rotated away.
+_BACKUP_NAME = re.compile(r"^wheel_storage_\d{8}-\d{6}\.(db|csv|xlsx)$")
+
+
+def prune_backups(folder: str, keep: int) -> None:
+    """Keep the newest *keep* backup files of each type in *folder*."""
+    for ext in ("db", "csv", "xlsx"):
+        try:
+            names = sorted(f for f in os.listdir(folder)
+                           if f.startswith("wheel_storage_") and f.endswith("." + ext))
+        except OSError:
+            return
+        for name in names[:-keep]:
+            if not _BACKUP_NAME.match(name):
+                continue
+            try:
+                os.remove(os.path.join(folder, name))
+            except OSError:
+                pass
 def export_csv_snapshot(target_path: str | None = None) -> str:
     db = SessionLocal()
     try:
@@ -162,7 +183,8 @@ def export_csv_snapshot(target_path: str | None = None) -> str:
                         "tire_manufacturer", "tire_size", "tire_age",
                         "season", "rim_type", "exchange_note",
                         "tires_need_renewal",
-                        "created_at", "updated_at"])
+                        "created_at", "updated_at",
+                        "customer_phone", "customer_email"])
             for r in rows:
                 w.writerow([
                     r.customer_name,
@@ -179,6 +201,8 @@ def export_csv_snapshot(target_path: str | None = None) -> str:
                     "1" if r.tires_need_renewal else "0",
                     (r.created_at.isoformat() if r.created_at else ""),
                     (r.updated_at.isoformat() if r.updated_at else ""),
+                    r.customer_phone or "",
+                    r.customer_email or "",
                 ])
         filename = os.path.basename(target_path)
         db.add(AuditLog(action="backup_csv",

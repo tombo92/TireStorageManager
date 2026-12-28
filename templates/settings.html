@@ -105,6 +105,43 @@
     </div>
 </div>
 
+<!-- Second backup target -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-hdd-network"></i> {{ _("mirror_title") }}</h5>
+        <p class="text-body-secondary small">{{ _("mirror_hint") }}</p>
+        <form method="post" action="{{ url_for('save_extras') }}" class="d-flex gap-2 flex-wrap">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="mirror">
+            <input type="text" class="form-control" style="max-width:420px" name="backup_mirror_dir"
+                   value="{{ s.backup_mirror_dir or '' }}" placeholder="{{ _('mirror_placeholder') }}"
+                   aria-label="{{ _('mirror_title') }}">
+            <button class="btn btn-primary"><i class="bi bi-save2"></i> {{ _("settings_save") }}</button>
+        </form>
+        {% if s.backup_mirror_error %}
+        <p class="text-danger small mt-2 mb-0">{{ _("mirror_failed") }} {{ s.backup_mirror_error }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Contact data and call list (optional) -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-telephone"></i> {{ _("contact_title") }}</h5>
+        <form method="post" action="{{ url_for('save_extras') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="contact">
+            <div class="form-check form-switch fs-5">
+                <input class="form-check-input" type="checkbox" role="switch" id="contactSwitch"
+                       name="enable_contact" value="1" {{ 'checked' if s.enable_contact }}
+                       onchange="this.form.submit()">
+                <label class="form-check-label" for="contactSwitch">{{ _("contact_enable") }}</label>
+            </div>
+            <small class="text-body-secondary d-block mt-1">{{ _("contact_hint") }}</small>
+        </form>
+    </div>
+</div>
+
 <!-- Tire details & seasonal tracking -->
 <div class="card mb-4">
     <div class="card-body">

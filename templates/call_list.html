@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3><i class="bi bi-telephone"></i> {{ _("call_title") }}</h3>
+<p class="text-body-secondary">{{ _("call_intro") }}</p>
+<form method="get" class="d-flex gap-2 flex-wrap mb-3 d-print-none">
+    <select class="form-select w-auto" name="season" onchange="this.form.submit()" aria-label="{{ _('wf_season') }}">
+        {% for key in ['sommer', 'winter', 'allwetter'] %}
+        <option value="{{ key }}" {{ 'selected' if season == key }}>{{ _("wf_season_" ~ key) }}</option>
+        {% endfor %}
+        <option value="all" {{ 'selected' if season == 'all' }}>{{ _("wl_filter_all_season") }}</option>
+    </select>
+    <button class="btn btn-outline-secondary" type="button" onclick="window.print()">
+        <i class="bi bi-printer"></i> {{ _("label_print") }}
+    </button>
+</form>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead><tr>
+            <th>{{ _("wl_customer") }}</th><th>{{ _("wl_plate") }}</th><th>{{ _("wl_position") }}</th>
+            <th>{{ _("contact_phone") }}</th><th>{{ _("contact_email") }}</th><th>&#x2713;</th>
+        </tr></thead>
+        <tbody>
+        {% for w in items %}
+            <tr>
+                <td><a href="{{ url_for('edit_wheelset', wid=w.id) }}">{{ w.customer_name }}</a></td>
+                <td>{{ w.license_plate }}</td>
+                <td><span class="badge pos-badge {{ pos_class(w.storage_position) }}">{{ w.storage_position }}</span></td>
+                <td>{% if w.customer_phone %}<a href="tel:{{ w.customer_phone|replace(' ', '') }}">{{ w.customer_phone }}</a>{% else %}–{% endif %}</td>
+                <td>{% if w.customer_email %}<a href="mailto:{{ w.customer_email|urlencode }}">{{ w.customer_email }}</a>{% else %}–{% endif %}</td>
+                <td></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6" class="text-body-secondary">{{ _("call_empty") }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
