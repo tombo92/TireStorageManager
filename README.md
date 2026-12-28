@@ -166,7 +166,8 @@ Settings (directories, port, display name) are persisted in the Windows Registry
 ## Linux
 
 Needs systemd and Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer
-(x86_64 or ARM64). Download `install-linux.sh` from the latest release:
+(x86_64 or ARM64). Download the Linux ZIP for your CPU from the latest release,
+unpack it and run the script:
 
 ```bash
 sudo bash install-linux.sh                # options: --port, --name, --data-dir
@@ -177,6 +178,15 @@ It installs the program to `/opt/tirestoragemanager`, keeps data in
 `/var/lib/tirestoragemanager`, settings in `/etc/tirestoragemanager.env`, and
 runs it as the user `tsm`. Updates work as on Windows (daily restart at 03:00).
 Running the script again also updates and keeps all data.
+
+---
+
+## Downloads
+
+Each release has one ZIP per system: `TireStorageManager-windows-x64.zip`
+(installer and app), `-linux-x86_64.zip` and `-linux-aarch64.zip` (install
+script and app). The single files next to them are what installations download
+when they update themselves, so keep their names.
 
 ---
 
