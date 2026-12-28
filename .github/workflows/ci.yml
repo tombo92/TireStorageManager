@@ -859,6 +859,9 @@ jobs:
       - name: Add the Linux install script
         run: cp installer/linux/install.sh release-assets/install-linux.sh
 
+      - name: Pack one ZIP per operating system
+        run: bash tools/make_bundles.sh release-assets
+
       - name: Set release metadata
         id: meta
         run: |
@@ -891,16 +894,21 @@ jobs:
 
             ---
             ### Downloads
-            | Datei | Beschreibung |
-            |-------|-------------|
-            | `TSM-Installer.exe` | Installer/Deinstaller mit GUI |
-            | `TireStorageManager.exe` | Standalone-Anwendung (ohne Installer) |
-            | `install-linux.sh` | Linux: installiert den systemd-Dienst (`sudo bash install-linux.sh`) |
-            | `TireStorageManager-linux-x86_64` / `-aarch64` | Linux-Programm (PC / ARM, z. B. Raspberry Pi) |
+            | System | Datei | Inhalt |
+            |--------|-------|--------|
+            | Windows | `TireStorageManager-windows-x64.zip` | Installer und Anwendung |
+            | Linux (PC) | `TireStorageManager-linux-x86_64.zip` | Installationsskript und Anwendung |
+            | Linux ARM, z. B. Raspberry Pi | `TireStorageManager-linux-aarch64.zip` | Installationsskript und Anwendung |
+
+            Linux: entpacken, dann `sudo bash install-linux.sh`.
+            Die übrigen Einzeldateien braucht das automatische Update.
 
             ---
             📋 [Vollständiges Changelog](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)
           files: |
+            release-assets/TireStorageManager-windows-x64.zip
+            release-assets/TireStorageManager-linux-x86_64.zip
+            release-assets/TireStorageManager-linux-aarch64.zip
             release-assets/TSM-Installer.exe
             release-assets/TireStorageManager.exe
             release-assets/install-linux.sh

@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Je Betriebssystem eine ZIP-Datei mit allem zum Installieren (Windows, Linux x86_64, Linux ARM64).
+
 ## [1.16.0] – 2026-12-28
 
 ### Added

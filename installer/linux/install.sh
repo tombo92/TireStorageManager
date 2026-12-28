@@ -88,9 +88,13 @@ if [ -z "$BINARY" ]; then
         aarch64|arm64) ARCH=aarch64 ;;
         *)             die "no build for $(uname -m)" ;;
     esac
-    echo "Downloading the latest release ..."
-    curl -fL --proto '=https' -o "$TMP/app" "$RELEASES/TireStorageManager-linux-$ARCH"
-    BINARY="$TMP/app"
+    # The ZIP bundle ships the program next to this script.
+    BINARY="$(dirname "$(readlink -f "$0")")/TireStorageManager-linux-$ARCH"
+    if [ ! -f "$BINARY" ]; then
+        echo "Downloading the latest release ..."
+        curl -fL --proto '=https' -o "$TMP/app" "$RELEASES/TireStorageManager-linux-$ARCH"
+        BINARY="$TMP/app"
+    fi
 fi
 [ -f "$BINARY" ] || die "file not found: $BINARY"
 
