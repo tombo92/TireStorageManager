@@ -33,6 +33,18 @@
             {{ _("wf_plate_invalid_" ~ plate_format) }}
         </div>
     </div>
+    {% if contact_enabled %}
+    <div class="col-md-6">
+        <label class="form-label" for="customer_phone">{{ _("contact_phone") }} ({{ _("contact_optional") }})</label>
+        <input type="tel" class="form-control" id="customer_phone" name="customer_phone" maxlength="40"
+               value="{{ (w.customer_phone or '') if w else '' }}">
+    </div>
+    <div class="col-md-6">
+        <label class="form-label" for="customer_email">{{ _("contact_email") }} ({{ _("contact_optional") }})</label>
+        <input type="email" class="form-control" id="customer_email" name="customer_email" maxlength="200"
+               value="{{ (w.customer_email or '') if w else '' }}">
+    </div>
+    {% endif %}
     <div class="col-md-6">
         <label class="form-label">{{ _("wf_car") }} *</label>
         <input type="text" class="form-control" name="car_type" required value="{{ w.car_type if w else '' }}">

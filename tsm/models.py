@@ -44,6 +44,9 @@ class WheelSet(Base):
     # rim_type: 'stahl', 'alu'
     rim_type = Column(String(20), nullable=True)
     exchange_note = Column(Text, nullable=True)
+    # Optional contact data (only used when Settings.enable_contact is on)
+    customer_phone = Column(String(40), nullable=True)
+    customer_email = Column(String(200), nullable=True)
     # Tire renewal flag — highlighted in all overviews, filterable
     tires_need_renewal = Column(Boolean, nullable=False, default=False)
 
@@ -82,6 +85,12 @@ class Settings(Base):
     storage_layout_json = Column(Text, nullable=True)
     # Licence plate rule (see tsm/plates.py). Empty = German.
     plate_format = Column(String(10), nullable=True)
+    # Second folder every backup is copied to (USB drive, network share)
+    backup_mirror_dir = Column(Text, nullable=True)
+    backup_mirror_error = Column(Text, nullable=True)
+    # Phone/e-mail per customer and the season call list; off by default
+    enable_contact = Column(Boolean, nullable=False, default=False,
+                            server_default="0")
     updated_at = Column(DateTime, default=lambda: datetime.now(UTC),
                         onupdate=lambda: datetime.now(UTC),
                         nullable=False)

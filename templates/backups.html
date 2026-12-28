@@ -11,7 +11,16 @@
     <a class="btn btn-outline-secondary" href="{{ url_for('inventory_print') }}" target="_blank">
         <i class="bi bi-printer"></i> {{ _("bk_print") }}
     </a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('import_wheelsets') }}">
+        <i class="bi bi-upload"></i> {{ _("import_title") }}
+    </a>
 </div>
+{% if mirror_dir %}
+<div class="alert {{ 'alert-danger' if mirror_error else 'alert-secondary' }} small">
+    <i class="bi bi-hdd-network me-1"></i> {{ _("mirror_title") }}: <span class="font-monospace">{{ mirror_dir }}</span>
+    {% if mirror_error %}<br>{{ _("mirror_failed") }} {{ mirror_error }}{% endif %}
+</div>
+{% endif %}
 {% if backup_groups %}
 <div class="table-responsive">
     <table class="table table-striped align-middle">
@@ -45,6 +54,13 @@
                                    title="{{ f.name }}">
                                     <i class="bi bi-download"></i>
                                 </a>
+                                {% if f.type == 'db' %}
+                                <a class="btn btn-sm btn-outline-warning"
+                                   href="{{ url_for('restore_backup', source='local', name=f.name) }}"
+                                   title="{{ _('restore_button') }}" aria-label="{{ _('restore_button') }}">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </a>
+                                {% endif %}
                             </div>
                         </div>
                         {% endfor %}
@@ -58,4 +74,19 @@
 {% else %}
 <div class="alert alert-info">{{ _("bk_no_backups") }}</div>
 {% endif %}
+{% for title, source, files in [(_("restore_safety_copies"), "local", safety_copies),
+                                (_("mirror_title"), "mirror", mirror_files)] %}
+{% if files %}
+<h5 class="mt-4">{{ title }}</h5>
+<ul class="list-group">
+    {% for f in files %}
+    <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <span class="small"><span class="text-muted me-2">{{ f.mtime }}</span><span class="font-monospace text-break">{{ f.name }}</span></span>
+        <a class="btn btn-sm btn-outline-warning"
+           href="{{ url_for('restore_backup', source=source, name=f.name) }}">{{ _("restore_button") }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endfor %}
 {% endblock %}

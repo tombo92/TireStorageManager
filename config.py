@@ -32,11 +32,19 @@ IS_PRERELEASE: bool = os.environ.get("TSM_PRERELEASE", "0") == "1"
 BASE_DIR = Path(__file__).resolve().parent
 
 # Data directory: default = repo root, override with TSM_DATA_DIR.
-# A packaged Linux program unpacks to a temporary folder, so it must never
-# keep its data next to its code.
-_DEFAULT_DATA_DIR = BASE_DIR
-if getattr(sys, "frozen", False) and sys.platform.startswith("linux"):
-    _DEFAULT_DATA_DIR = Path.home() / ".local" / "share" / "tirestoragemanager"
+# A packaged program unpacks to a temporary folder that is deleted on exit, so
+# it must never keep its data next to its code. Installed services always set
+# the directory themselves.
+def default_data_dir(base_dir: Path) -> Path:
+    if not getattr(sys, "frozen", False):
+        return base_dir
+    if sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return Path(local) / "TireStorageManager"
+    return Path.home() / ".local" / "share" / "tirestoragemanager"
+
+
+_DEFAULT_DATA_DIR = default_data_dir(BASE_DIR)
 DATA_DIR = Path(os.environ.get("TSM_DATA_DIR", str(_DEFAULT_DATA_DIR)))
 
 DB_DIR = DATA_DIR / "db"

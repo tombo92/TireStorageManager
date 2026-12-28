@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="{{ get_locale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ _("label_title") }} {{ w.storage_position }}</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #000; background: #fff; }
+        .slip { box-sizing: border-box; border: 2px solid #000; border-radius: 6px; padding: 14px; width: 95mm; max-width: 100%; }
+        .position { font: 700 30pt ui-monospace, monospace; }
+        .plate { font: 700 18pt ui-monospace, monospace; margin: 4px 0; }
+        .row { display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; }
+        .small { font-size: 9pt; color: #333; }
+        svg { width: 32mm; height: 32mm; max-width: 40%; flex-shrink: 0; }
+        button, a { font: inherit; margin-right: 8px; }
+        @media print { .no-print { display: none; } body { margin: 0; } }
+    </style>
+</head>
+<body>
+    <p class="no-print">
+        <button onclick="window.print()">&#x1F5A8; {{ _("label_print") }}</button>
+        <a href="{{ url_for('list_wheelsets') }}">&larr; {{ _("sp_back") }}</a>
+    </p>
+    <div class="slip">
+        <div class="position">{{ w.storage_position }}</div>
+        {% if area %}<div class="small">{{ area }}</div>{% endif %}
+        <div class="row">
+            <div>
+                <div class="plate">{{ w.license_plate }}</div>
+                <div><strong>{{ w.customer_name }}</strong></div>
+                <div>{{ w.car_type }}</div>
+                {% if w.tire_size %}<div class="small">{{ w.tire_size }}</div>{% endif %}
+                {% if w.season %}<div class="small">{{ _("wf_season_" ~ w.season) }}</div>{% endif %}
+                <div class="small">{{ APP_NAME }} · {{ printed }}</div>
+            </div>
+            {{ qr_svg|safe }}
+        </div>
+    </div>
+    <p class="small no-print">{{ _("label_hint") }}<br>{{ url }}</p>
+</body>
+</html>

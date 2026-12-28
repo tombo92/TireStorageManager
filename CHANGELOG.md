@@ -18,6 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Sicherungen direkt in der App wiederherstellen; der aktuelle Stand wird vorher gesichert.
+- Zweites Backup-Ziel (USB-Stick oder Netzlaufwerk).
+- Import aus CSV und Excel mit Vorschau.
+- Lagerzettel mit QR-Code.
+- Freiwillige Kontaktdaten (Telefon, E-Mail) und Anrufliste zum Saisonwechsel, standardmäßig aus.
+- LICENSE-Datei (MIT).
+
+### Changed
+- Die Oberfläche funktioniert ohne Internet (Bootstrap und Icons liegen bei).
+
+### Fixed
+- Die einzeln gestartete EXE speichert nicht mehr in einem Temp-Ordner, der beim Beenden gelöscht wird, sondern unter %LOCALAPPDATA%\TireStorageManager.
+
 ## [1.17.0] – 2026-12-28
 
 ### Added

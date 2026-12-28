@@ -141,10 +141,11 @@ ExecStart=$INSTALL_DIR/TireStorageManager
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
-ProtectSystem=strict
+# /usr, /boot and /etc stay read-only; a second backup target under /mnt or
+# /media stays writable if the user tsm may write there.
+ProtectSystem=full
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=$INSTALL_DIR $DATA_DIR
 
 [Install]
 WantedBy=multi-user.target
