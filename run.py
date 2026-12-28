@@ -37,13 +37,23 @@ if _early.data_dir:
 # Now safe to import config and app modules
 from config import BACKUP_DIR, LOG_DIR, LOG_LEVEL  # noqa: E402
 from tsm.app import create_app  # noqa: E402
-from tsm.backup_manager import BackupManager  # noqa: E402
-from tsm.db import engine  # noqa: E402
 from tsm.self_update import (  # noqa: E402
     check_for_update,
     read_update_marker,
     rollback_update,
 )
+
+try:
+    # Importing tsm.db migrates the database.
+    from tsm.backup_manager import BackupManager  # noqa: E402
+    from tsm.db import engine  # noqa: E402
+except Exception:
+    logging.basicConfig()
+    logging.getLogger("TSM.run").exception("Database could not be opened.")
+    # Right after an update: go back to the previous program version.
+    if read_update_marker() and rollback_update():
+        sys.exit(1)
+    raise
 
 # ========================================================
 # LOGGING
@@ -192,6 +202,10 @@ class Runner:
             self._server.run()
         except KeyboardInterrupt:
             log.info("KeyboardInterrupt — stopping prod server.")
+        except OSError:
+            # Stopping closes the socket while the loop still waits on it.
+            if not self._stopping:
+                raise
         finally:
             self.stop_backup()
             log.info("PROD server stopped.")

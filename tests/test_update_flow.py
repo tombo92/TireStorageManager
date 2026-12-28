@@ -7,6 +7,7 @@ traffic, no real file swaps, no real service restarts.
 """
 import os
 from pathlib import Path
+import pytest
 from unittest.mock import MagicMock, patch
 
 from tsm.self_update import (
@@ -181,6 +182,12 @@ class TestCleanupOldExe:
 # ──────────────────────────────────────────────────────────────────────
 # check_for_update — full integration (all I/O mocked)
 # ──────────────────────────────────────────────────────────────────────
+@pytest.fixture
+def windows_asset(monkeypatch):
+    monkeypatch.setattr("tsm.self_update.ASSET_NAME", "TireStorageManager.exe")
+
+
+@pytest.mark.usefixtures("windows_asset")
 class TestCheckForUpdate:
     """
     Tests for the full check_for_update() orchestration.
@@ -447,3 +454,26 @@ class TestCheckForUpdate:
                    side_effect=RuntimeError("disk full")):
             assert check_for_update() is False
 
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Linux
+# ──────────────────────────────────────────────────────────────────────
+class TestLinux:
+    def test_asset_name_per_platform(self):
+        from tsm.self_update import _asset_name
+        with patch("sys.platform", "linux"), \
+                patch("platform.machine", return_value="arm64"):
+            assert _asset_name() == "TireStorageManager-linux-aarch64"
+        with patch("sys.platform", "win32"):
+            assert _asset_name() == "TireStorageManager.exe"
+
+    def test_restart_leaves_it_to_systemd(self, monkeypatch):
+        monkeypatch.setenv("INVOCATION_ID", "x")
+        with patch("tsm.self_update._is_frozen", return_value=True), \
+                patch("sys.platform", "linux"), \
+                patch("threading.Timer") as timer, \
+                patch("subprocess.Popen") as popen:
+            _restart_service()
+        timer.return_value.start.assert_called_once()
+        popen.assert_not_called()

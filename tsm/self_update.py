@@ -23,11 +23,14 @@ import hashlib
 import json
 import logging
 import os
+import platform
 import re
+import signal
 import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -50,8 +53,17 @@ RAW_CONFIG_URL = (
     f"https://raw.githubusercontent.com/{OWNER}/{REPO}/{BRANCH}/config.py"
 )
 
+def _asset_name() -> str:
+    """Name of the release asset for this operating system and CPU."""
+    if sys.platform.startswith("linux"):
+        arch = platform.machine().lower()
+        arch = {"amd64": "x86_64", "arm64": "aarch64"}.get(arch, arch)
+        return f"TireStorageManager-linux-{arch}"
+    return "TireStorageManager.exe"
+
+
 # The asset name we look for inside a release
-ASSET_NAME = "TireStorageManager.exe"
+ASSET_NAME = _asset_name()
 
 # Service name used by NSSM
 SERVICE_NAME = os.environ.get("TSM_SERVICE_NAME", "TireStorageManager")
@@ -267,6 +279,10 @@ def _restart_service():
     Uses an 8-second pause between stop and start to ensure the old
     process has fully released file handles (SQLite DB, log files).
     """
+    if _is_frozen() and sys.platform.startswith("linux"):
+        _exit_for_systemd()
+        return
+
     # Use cmd /c so the restart happens in a detached process;
     # the current process (old EXE) can exit cleanly.
     restart_cmd = (
@@ -288,6 +304,20 @@ def _restart_service():
         )
     except Exception as e:
         log.error("Could not schedule restart: %s", e)
+
+
+def _exit_for_systemd(delay: float = 3.0):
+    """Stop this process; systemd (Restart=always) starts the new program.
+
+    The delay lets the web request that asked for the update finish.
+    """
+    if not os.environ.get("INVOCATION_ID"):  # set by systemd
+        log.warning("Not started by systemd - please restart the program.")
+        return
+    log.info("Exiting in %.0f s so that systemd restarts the service.", delay)
+    timer = threading.Timer(delay, os.kill, (os.getpid(), signal.SIGTERM))
+    timer.daemon = True
+    timer.start()
 
 
 def _cleanup_old_exe():
@@ -533,6 +563,9 @@ def check_for_update() -> bool:
             log.error("SHA-256 of the download does not match the release — aborting update.")
             tmp_file.unlink(missing_ok=True)
             return False
+
+        if sys.platform.startswith("linux"):
+            tmp_file.chmod(0o755)  # mkstemp creates it without execute rights
 
         log.info("Download complete. Swapping EXE ...")
         if not _swap_exe(current, tmp_file):

@@ -29,9 +29,28 @@ The application runs as a **Windows Service** and is accessible from any device 
 
 ---
 
+## Adapting it to your business
+
+Everything is set in the web interface, no code changes needed.
+
+- **Storage layout** (Settings → Manage positions): define your areas (halls,
+  containers, racks) with prefix, units, sides, levels and slots. A position
+  code is `prefix + unit + side + level + slot`. Without your own layout the
+  app uses 4 containers and 8 garage shelves. A layout that would remove an
+  occupied position is not saved.
+- **Licence plates** (Settings): Germany (default), Austria, Switzerland or free.
+- **Title:** `TSM_APP_NAME` or the installer field.
+
+## Updates and your data
+
+The database lives in the data directory, never next to the program. Schema
+changes only add columns, and the database is copied to
+`backups/pre_migration_*.db` before the first change. An older version still
+opens a newer database, so rolling back is safe.
+
 ## Licence Plate Format
 
-All licence plates must follow the **German standard format**:
+The German format (default):
 
 ```text
 B-TB 3005          → standard plate
@@ -59,7 +78,7 @@ Invalid plates are also rejected on the server before they can be saved.
 ### Prerequisites
 
 - Python 3.12+
-- Windows (or Linux/macOS for development; service features are Windows-only)
+- Windows or Linux (macOS for development only)
 
 ### Setup
 
@@ -141,6 +160,23 @@ The installer:
 
 The uninstaller reverses all steps and optionally keeps the data directory.
 Settings (directories, port, display name) are persisted in the Windows Registry between sessions.
+
+---
+
+## Linux
+
+Needs systemd and Debian 12, Raspberry Pi OS Bookworm, Ubuntu 22.04 or newer
+(x86_64 or ARM64). Download `install-linux.sh` from the latest release:
+
+```bash
+sudo bash install-linux.sh                # options: --port, --name, --data-dir
+sudo bash install-linux.sh --uninstall    # keeps the data; add --purge to delete it
+```
+
+It installs the program to `/opt/tirestoragemanager`, keeps data in
+`/var/lib/tirestoragemanager`, settings in `/etc/tirestoragemanager.env`, and
+runs it as the user `tsm`. Updates work as on Windows (daily restart at 03:00).
+Running the script again also updates and keeps all data.
 
 ---
 
@@ -400,6 +436,8 @@ TireStorageManager/
 │   ├── db.py               # Database engine, session, auto-migration & DB helpers
 │   ├── backup_manager.py   # Automatic backup logic
 │   ├── positions.py        # Storage position helpers & custom position support
+│   ├── layout.py           # Configurable storage layout
+│   ├── plates.py           # Licence plate rules per country
 │   ├── utils.py            # CSRF, resource path helpers
 │   └── self_update.py      # Self-update via GitHub Releases
 ├── templates/              # Jinja2 HTML templates
@@ -417,6 +455,7 @@ TireStorageManager/
 ├── installer/              # Installer package
 │   ├── installer_logic.py  # Pure-logic install/uninstall steps (no Tkinter)
 │   ├── TSMInstaller.py     # Tkinter installer/uninstaller GUI
+│   ├── linux/install.sh     # systemd installer for Linux
 │   └── TSM-Installer.spec  # PyInstaller spec for the installer EXE
 ├── config.py               # Central configuration (reads env vars)
 ├── run.py                  # Application entry point (dev + prod)

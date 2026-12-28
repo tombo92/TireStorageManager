@@ -42,8 +42,9 @@
         <div class="col-6 col-md-2">
             <select class="form-select" name="filter_pos" onchange="this.form.submit()">
                 <option value="" {{ 'selected' if not filter_pos }}>{{ _("wl_filter_all_pos") }}</option>
-                <option value="container" {{ 'selected' if filter_pos == 'container' }}>{{ _("wl_filter_container") }}</option>
-                <option value="garage"    {{ 'selected' if filter_pos == 'garage' }}>{{ _("wl_filter_garage") }}</option>
+                {% for area in areas %}
+                <option value="{{ area.value }}" {{ 'selected' if filter_pos == area.value }}>{{ _("wl_filter_only", name=area.name) }}</option>
+                {% endfor %}
             </select>
         </div>
 
@@ -113,7 +114,7 @@
                 <td><span class="badge text-bg-primary">{{ w.license_plate }}</span></td>
                 <td>{{ w.car_type }}</td>
                 <td>
-                    {% set cls = 'pos-container' if w.storage_position.startswith('C') else 'pos-garage' %}
+                    {% set cls = pos_class(w.storage_position) %}
                     <span class="badge pos-badge {{ cls }}">{{ w.storage_position }}</span>
                 </td>
                 <td>

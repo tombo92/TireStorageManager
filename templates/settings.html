@@ -48,6 +48,30 @@
     </div>
 </div>
 
+<!-- Licence plate format -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title"><i class="bi bi-car-front"></i> {{ _("settings_plate_format") }}</h5>
+        <form method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="backup_interval_minutes" value="{{ s.backup_interval_minutes }}">
+            <input type="hidden" name="backup_copies" value="{{ s.backup_copies }}">
+            <input type="hidden" name="dark_mode" value="{{ '1' if s.dark_mode else '0' }}">
+            <input type="hidden" name="auto_update" value="{{ '1' if s.auto_update else '0' }}">
+            <input type="hidden" name="language" value="{{ s.language }}">
+            <input type="hidden" name="enable_tire_details" value="{{ '1' if s.enable_tire_details else '0' }}">
+            <input type="hidden" name="enable_seasonal_tracking" value="{{ '1' if s.enable_seasonal_tracking else '0' }}">
+            <select class="form-select w-auto" name="plate_format" onchange="this.form.submit()"
+                    aria-label="{{ _('settings_plate_format') }}">
+                {% for key in ['de', 'at', 'ch', 'free'] %}
+                <option value="{{ key }}" {{ 'selected' if (s.plate_format or 'de') == key else '' }}>{{ _('plate_format_' ~ key) }}</option>
+                {% endfor %}
+            </select>
+            <small class="text-body-secondary d-block mt-1">{{ _("settings_plate_format_hint") }}</small>
+        </form>
+    </div>
+</div>
+
 <!-- Backup settings -->
 <div class="card mb-4">
     <div class="card-body">

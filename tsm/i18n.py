@@ -39,10 +39,6 @@ _CATALOGUE: dict[str, dict[str, str]] = {
         "de": "Bitte alle Pflichtfelder ausfüllen.",
         "en": "Please fill in all required fields.",
     },
-    "invalid_plate": {
-        "de": "Ungültiges Kennzeichen. Bitte deutsches Format verwenden, z. B. M AB 1234.",
-        "en": "Invalid licence plate. Please use German format, e.g. M AB 1234.",
-    },
     "invalid_position": {
         "de": "Ungültige Position.",
         "en": "Invalid position.",
@@ -235,8 +231,6 @@ _CATALOGUE: dict[str, dict[str, str]] = {
     "wl_sort_position_desc": {"de": "Position Z–A",       "en": "Position Z–A"},
     "wl_filter":        {"de": "Filter",                "en": "Filter"},
     "wl_filter_all_pos":     {"de": "Alle Positionen",    "en": "All positions"},
-    "wl_filter_container":   {"de": "Nur Container",      "en": "Containers only"},
-    "wl_filter_garage":      {"de": "Nur Garage",         "en": "Garage only"},
     "wl_filter_all_season":  {"de": "Alle Saisons",       "en": "All seasons"},
     "wl_reset_filter":       {"de": "Filter zurücksetzen", "en": "Reset filters"},
     "wl_overdue_hint": {
@@ -253,14 +247,6 @@ _CATALOGUE: dict[str, dict[str, str]] = {
     "wf_title_edit":    {"de": "Radsatz bearbeiten",    "en": "Edit Wheel Set"},
     "wf_customer":      {"de": "Kundenname",            "en": "Customer name"},
     "wf_plate":         {"de": "Kennzeichen",           "en": "Licence plate"},
-    "wf_plate_hint": {
-        "de": "Format: ORT-KK 1234 — Beispiele: B-TB 3005, LOS-ZE 123, M-AB 1234 H",
-        "en": "Format: ORT-KK 1234 — Examples: B-TB 3005, LOS-ZE 123, M-AB 1234 H",
-    },
-    "wf_plate_invalid": {
-        "de": "Ungültiges deutsches Kennzeichen (z. B. B-TB 3005, LOS-ZE 123 H)",
-        "en": "Invalid German licence plate (e.g. B-TB 3005, LOS-ZE 123 H)",
-    },
     "wf_car":           {"de": "Fahrzeugtyp",           "en": "Vehicle type"},
     "wf_position":      {"de": "Lagerposition",         "en": "Storage position"},
     "wf_note":          {"de": "Notiz (optional)",      "en": "Note (optional)"},
@@ -300,6 +286,100 @@ _CATALOGUE: dict[str, dict[str, str]] = {
         "de": "Hinweis für nächsten Wechsel (optional)",
         "en": "Note for next exchange (optional)",
     },
+
+    # ── Licence plate formats ──────────────────────────────────
+    "settings_plate_format": {"de": "Kennzeichen-Format", "en": "Licence plate format"},
+    "settings_plate_format_hint": {
+        "de": "Gilt für neue und geänderte Kennzeichen. Gespeicherte Einträge bleiben unverändert.",
+        "en": "Applies to new and changed plates. Stored entries stay as they are.",
+    },
+    "plate_format_de":   {"de": "Deutschland",  "en": "Germany"},
+    "plate_format_at":   {"de": "Österreich",   "en": "Austria"},
+    "plate_format_ch":   {"de": "Schweiz",      "en": "Switzerland"},
+    "plate_format_free": {"de": "Frei (jedes Kennzeichen)", "en": "Free (any plate)"},
+    "invalid_plate_de": {
+        "de": "Ungültiges Kennzeichen. Bitte deutsches Format verwenden, z. B. M AB 1234.",
+        "en": "Invalid licence plate. Please use German format, e.g. M AB 1234.",
+    },
+    "invalid_plate_at": {
+        "de": "Ungültiges Kennzeichen. Bitte österreichisches Format verwenden, z. B. W-12345A.",
+        "en": "Invalid licence plate. Please use Austrian format, e.g. W-12345A.",
+    },
+    "invalid_plate_ch": {
+        "de": "Ungültiges Kennzeichen. Bitte Schweizer Format verwenden, z. B. ZH 123456.",
+        "en": "Invalid licence plate. Please use Swiss format, e.g. ZH 123456.",
+    },
+    "invalid_plate_free": {
+        "de": "Ungültiges Kennzeichen. Erlaubt sind Buchstaben, Ziffern, Leerzeichen, - und .",
+        "en": "Invalid licence plate. Use letters, digits, spaces, - and .",
+    },
+    "wf_plate_placeholder_de":   {"de": "z. B. B-TB 3005", "en": "e.g. B-TB 3005"},
+    "wf_plate_placeholder_at":   {"de": "z. B. W-12345A",  "en": "e.g. W-12345A"},
+    "wf_plate_placeholder_ch":   {"de": "z. B. ZH 123456", "en": "e.g. ZH 123456"},
+    "wf_plate_placeholder_free": {"de": "Kennzeichen",     "en": "Licence plate"},
+    "wf_plate_hint_de": {
+        "de": "Format: ORT-KK 1234 — Beispiele: B-TB 3005, LOS-ZE 123, M-AB 1234 H",
+        "en": "Format: ORT-KK 1234 — Examples: B-TB 3005, LOS-ZE 123, M-AB 1234 H",
+    },
+    "wf_plate_hint_at":   {"de": "Beispiele: W-12345A, GU-123AB", "en": "Examples: W-12345A, GU-123AB"},
+    "wf_plate_hint_ch":   {"de": "Kanton und Nummer, z. B. ZH 123456", "en": "Canton and number, e.g. ZH 123456"},
+    "wf_plate_hint_free": {"de": "Jedes Kennzeichen ist erlaubt.", "en": "Any plate is accepted."},
+    "wf_plate_invalid_de": {
+        "de": "Ungültiges deutsches Kennzeichen (z. B. B-TB 3005, LOS-ZE 123 H)",
+        "en": "Invalid German licence plate (e.g. B-TB 3005, LOS-ZE 123 H)",
+    },
+    "wf_plate_invalid_at":   {"de": "Ungültiges österreichisches Kennzeichen", "en": "Invalid Austrian licence plate"},
+    "wf_plate_invalid_ch":   {"de": "Ungültiges Schweizer Kennzeichen", "en": "Invalid Swiss licence plate"},
+    "wf_plate_invalid_free": {"de": "Ungültige Zeichen im Kennzeichen", "en": "Invalid characters in the plate"},
+
+    # ── Storage layout ─────────────────────────────────────────
+    "layout_title": {"de": "Lagerstruktur", "en": "Storage layout"},
+    "layout_intro": {
+        "de": ("Ein Bereich ist z. B. eine Halle, ein Container oder ein Regal. "
+               "Positionscode = Kürzel + Einheit + Seite + Ebene + Platz. "
+               "Werte mit Komma trennen, Zahlenreihen als 1-8. Seiten dürfen leer bleiben."),
+        "en": ("An area is e.g. a hall, a container or a rack. "
+               "Position code = prefix + unit + side + level + slot. "
+               "Separate values with commas, number ranges as 1-8. Sides may be empty."),
+    },
+    "layout_area":       {"de": "Bereich", "en": "Area"},
+    "layout_name":       {"de": "Name", "en": "Name"},
+    "layout_prefix":     {"de": "Kürzel", "en": "Prefix"},
+    "layout_unit_label": {"de": "Überschrift je Einheit", "en": "Heading per unit"},
+    "layout_units":      {"de": "Einheiten", "en": "Units"},
+    "layout_sides":      {"de": "Seiten", "en": "Sides"},
+    "layout_levels":     {"de": "Ebenen", "en": "Levels"},
+    "layout_slots":      {"de": "Plätze", "en": "Slots"},
+    "layout_add":        {"de": "Bereich hinzufügen", "en": "Add area"},
+    "layout_remove":     {"de": "Bereich entfernen", "en": "Remove area"},
+    "layout_save":       {"de": "Lagerstruktur speichern", "en": "Save layout"},
+    "layout_reset":      {"de": "Auf Container + Garage zurücksetzen", "en": "Reset to container + garage"},
+    "layout_reset_confirm": {
+        "de": "Lagerstruktur auf den Standard zurücksetzen?",
+        "en": "Reset the storage layout to the default?",
+    },
+    "layout_overrides_list": {
+        "de": "Speichern ersetzt die individuelle Positionsliste.",
+        "en": "Saving replaces the custom position list.",
+    },
+    "layout_saved": {"de": "Lagerstruktur gespeichert: {n} Positionen.", "en": "Layout saved: {n} positions."},
+    "layout_occupied": {
+        "de": "Nicht gespeichert. Diese belegten Positionen würden wegfallen: {positions}",
+        "en": "Not saved. These occupied positions would disappear: {positions}",
+    },
+    "layout_no_area":        {"de": "Mindestens ein Bereich ist nötig.", "en": "At least one area is needed."},
+    "layout_too_many_areas": {"de": "Höchstens {n} Bereiche.", "en": "At most {n} areas."},
+    "layout_name_missing":   {"de": "Jeder Bereich braucht einen Namen.", "en": "Every area needs a name."},
+    "layout_prefix_twice":   {"de": "Kürzel „{prefix}“ ist doppelt.", "en": "Prefix “{prefix}” is used twice."},
+    "layout_part_missing":   {"de": "„{area}“: Einheiten, Ebenen und Plätze dürfen nicht leer sein.",
+                              "en": "“{area}”: units, levels and slots must not be empty."},
+    "layout_bad_chars":      {"de": "Unerlaubte Zeichen in „{value}“.", "en": "Characters not allowed in “{value}”."},
+    "layout_bad_range":      {"de": "Ungültiger Zahlenbereich „{value}“.", "en": "Invalid number range “{value}”."},
+    "layout_duplicate":      {"de": "Doppelter Wert oder Positionscode: {code}", "en": "Duplicate value or position code: {code}"},
+    "layout_code_too_long":  {"de": "Positionscode zu lang (höchstens 20 Zeichen): {code}",
+                              "en": "Position code too long (at most 20 characters): {code}"},
+    "layout_too_big":        {"de": "Höchstens {n} Positionen.", "en": "At most {n} positions."},
+    "wl_filter_only":        {"de": "Nur {name}", "en": "{name} only"},
 
     # ── Delete confirmation ──────────────────────────────────────
     "del_title":        {"de": "Radsatz löschen",       "en": "Delete Wheel Set"},
@@ -343,8 +423,8 @@ _CATALOGUE: dict[str, dict[str, str]] = {
     },
     "sp_default_active":  {"de": "Standard-Positionen aktiv.", "en": "Default positions active."},
     "sp_default_desc": {
-        "de": "Es werden die vordefinierten Container- und Garagen-Positionen verwendet ({n} Stück).",
-        "en": "The predefined container and garage positions are in use ({n} total).",
+        "de": "Die Positionen ergeben sich aus der Lagerstruktur ({n} Stück).",
+        "en": "Positions come from the storage layout ({n} total).",
     },
     "sp_editor_title":    {"de": "Positionsliste bearbeiten",  "en": "Edit Position List"},
     "sp_editor_hint": {
@@ -358,8 +438,8 @@ _CATALOGUE: dict[str, dict[str, str]] = {
     "sp_sort":            {"de": "Alphabetisch sortieren",     "en": "Sort alphabetically"},
     "sp_reset_title":     {"de": "Zurücksetzen",               "en": "Reset"},
     "sp_reset_desc": {
-        "de": "Setzt alle Positionen auf die vordefinierten Container + Garagen-Positionen zurück.",
-        "en": "Resets all positions to the predefined container and garage defaults.",
+        "de": "Verwirft die eigene Liste und nimmt wieder die Positionen der Lagerstruktur.",
+        "en": "Discards the custom list and uses the positions of the storage layout again.",
     },
     "sp_reset_confirm": {
         "de": "Wirklich auf Standard zurücksetzen? Eigene Positionen gehen verloren.",

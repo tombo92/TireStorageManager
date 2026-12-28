@@ -4,27 +4,21 @@
 // - Licence plate live validator (uppercase + validity indicator only)
 
 // =========================================================
-//  German licence-plate validator
+//  Licence plate validator (pattern comes from tsm/plates.py)
 // =========================================================
 (function () {
-  // Matches the same pattern as the Python server-side validator:
-  //   1–3 letters (Unterscheidungszeichen)
-  //   optional separator (space or hyphen)
-  //   1–2 letters (Erkennungsbuchstaben)
-  //   optional separator
-  //   1–4 digits
-  //   optional separator + E or H suffix
-  var PLATE_RE = /^[A-ZÄÖÜ]{1,3}[\s\-]?[A-Z]{1,2}[\s\-]?\d{1,4}([\s\-]?[EH])?$/i;
-
-  function validatePlate(value) {
-    return PLATE_RE.test(value.trim());
-  }
-
   function initPlateInput() {
     var input = document.getElementById('license_plate');
     if (!input) return;
 
     var form = input.closest('form');
+    var plateRe = new RegExp(input.dataset.platePattern, 'i');
+    var original = input.dataset.original || '';
+
+    function validatePlate(value) {
+      // A stored plate stays valid even if the format setting changed.
+      return (original && value.trim() === original) || plateRe.test(value.trim());
+    }
 
     // Live: uppercase while typing (preserve caret) + update validity indicator
     input.addEventListener('input', function () {

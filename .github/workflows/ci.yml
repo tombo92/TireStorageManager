@@ -12,6 +12,7 @@ on:
       - 'static/**'
       - 'requirements*.txt'
       - 'pyproject.toml'
+      - 'installer/linux/**'
       - '.github/workflows/**'
   pull_request:
     paths:
@@ -20,6 +21,7 @@ on:
       - 'static/**'
       - 'requirements*.txt'
       - 'pyproject.toml'
+      - 'installer/linux/**'
       - '.github/workflows/**'
   workflow_dispatch:
     inputs:
@@ -322,6 +324,70 @@ jobs:
         with:
           name: TireStorageManager
           path: dist/TireStorageManager.exe
+
+  # ────────────────────────────────────────────────────────────────
+  # build-linux – all branches
+  # One binary per CPU. Built on Ubuntu 22.04 so that it also runs on
+  # Debian 12 / Raspberry Pi OS Bookworm and newer. The job starts the
+  # binary and checks that it serves pages and keeps its data.
+  # ────────────────────────────────────────────────────────────────
+  build-linux:
+    needs: [ test-app, bump ]
+    if: >
+      always() &&
+      (needs.test-app.result == 'success' || needs.test-app.result == 'skipped') &&
+      (needs.bump.result == 'success' || needs.bump.result == 'skipped') &&
+      github.actor != 'github-actions[bot]'
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download bumped config.py
+        if: needs.bump.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bumped-version-files
+          path: .
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Build binary
+        run: |
+          pyinstaller TireStorageManager.spec --noconfirm
+          mv dist/TireStorageManager "dist/TireStorageManager-linux-${{ matrix.arch }}"
+
+      - name: Smoke-test binary
+        run: |
+          "dist/TireStorageManager-linux-${{ matrix.arch }}" \
+            --host 127.0.0.1 --port 59123 --data-dir "$RUNNER_TEMP/tsm" --no-update &
+          pid=$!
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 \
+            -o /dev/null http://127.0.0.1:59123/
+          curl -fsS -o /dev/null http://127.0.0.1:59123/settings/positions
+          kill "$pid"
+          test -f "$RUNNER_TEMP/tsm/db/wheel_storage.db"
+          bash -n installer/linux/install.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TireStorageManager-linux-${{ matrix.arch }}
+          path: dist/TireStorageManager-linux-${{ matrix.arch }}
 
   # ────────────────────────────────────────────────────────────────
   # smoke-app – all branches, only when app files changed
@@ -675,11 +741,12 @@ jobs:
   # release is cut.
   # ────────────────────────────────────────────────────────────────
   commit-bump:
-    needs: [ bump, build-app, smoke-app, build-installer, smoke-installer, test-installer, release-test ]
+    needs: [ bump, build-app, build-linux, smoke-app, build-installer, smoke-installer, test-installer, release-test ]
     if: >
       always() &&
       needs.bump.result == 'success' &&
       needs.build-app.result == 'success' &&
+      needs.build-linux.result == 'success' &&
       (needs.smoke-app.result == 'success' || needs.smoke-app.result == 'skipped') &&
       (needs.build-installer.result == 'success' || needs.build-installer.result == 'skipped') &&
       (needs.smoke-installer.result == 'success' || needs.smoke-installer.result == 'skipped') &&
@@ -734,11 +801,12 @@ jobs:
   # develop → test release     (prerelease: true, tag: v…-dev)
   # ────────────────────────────────────────────────────────────────
   release:
-    needs: [ bump, build-app, smoke-app, build-installer, smoke-installer, test-installer, commit-bump, release-test ]
+    needs: [ bump, build-app, build-linux, smoke-app, build-installer, smoke-installer, test-installer, commit-bump, release-test ]
     if: >
       always() &&
       needs.bump.result == 'success' &&
       needs.build-app.result == 'success' &&
+      needs.build-linux.result == 'success' &&
       needs.commit-bump.result == 'success' &&
       (needs.smoke-app.result == 'success' || needs.smoke-app.result == 'skipped') &&
       (needs.build-installer.result == 'success' || needs.build-installer.result == 'skipped') &&
@@ -782,6 +850,15 @@ jobs:
           name: TireStorageManager
           path: release-assets
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: TireStorageManager-linux-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Add the Linux install script
+        run: cp installer/linux/install.sh release-assets/install-linux.sh
+
       - name: Set release metadata
         id: meta
         run: |
@@ -818,11 +895,16 @@ jobs:
             |-------|-------------|
             | `TSM-Installer.exe` | Installer/Deinstaller mit GUI |
             | `TireStorageManager.exe` | Standalone-Anwendung (ohne Installer) |
+            | `install-linux.sh` | Linux: installiert den systemd-Dienst (`sudo bash install-linux.sh`) |
+            | `TireStorageManager-linux-x86_64` / `-aarch64` | Linux-Programm (PC / ARM, z. B. Raspberry Pi) |
 
             ---
             📋 [Vollständiges Changelog](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)
           files: |
             release-assets/TSM-Installer.exe
             release-assets/TireStorageManager.exe
+            release-assets/install-linux.sh
+            release-assets/TireStorageManager-linux-x86_64
+            release-assets/TireStorageManager-linux-aarch64
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

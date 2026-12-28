@@ -485,3 +485,10 @@ select[name="storage_position"].pos-select {
     background-color: #d97706;
     color: #fef3c7;
 }
+
+/* Further storage areas (see tsm/layout.py) */
+.pos-area-3 { background-color: #b45309 !important; color: #fff !important; }
+.pos-area-4 { background-color: #6f42c1 !important; color: #fff !important; }
+.pos-area-5 { background-color: #0f766e !important; color: #fff !important; }
+.pos-area-6 { background-color: #be185d !important; color: #fff !important; }
+.pos-other  { background-color: #6c757d !important; color: #fff !important; }
