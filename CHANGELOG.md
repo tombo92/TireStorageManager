@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.18.0] – 2026-12-28
+
 ### Added
 - Sicherungen direkt in der App wiederherstellen; der aktuelle Stand wird vorher gesichert.
 - Zweites Backup-Ziel (USB-Stick oder Netzlaufwerk).
