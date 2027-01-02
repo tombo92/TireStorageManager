@@ -7,6 +7,12 @@ Windows-Anwendung zur Reifeneinlagerung (Flask, SQLite, waitress) mit eigenem In
 - Ein Merge auf `master` veröffentlicht ein Release, das Installationen selbst einspielen. Der Branchname bestimmt die Version (README, „Versioning“).
 - Änderungen unter `[Unreleased]` in `CHANGELOG.md` eintragen.
 
+## Prüfung vor jedem Push (Entscheidung von Tom, 2027-01-01)
+- Vor jedem Push Lint und die betroffenen Tests lokal ausführen.
+- Review: Ändert ein PR mehr als etwa 30 Zeilen produktiven Code (ohne Tests, Doku, generierte Dateien, Submodul-Zeiger), vor dem Öffnen einen unabhängigen Subagenten als Reviewer starten, nur mit Kurzplan und Diff. Er prüft Korrektheit, Randfälle, Regressionen und ob die Tests bei kaputtem Code rot würden, ändert selbst nichts und meldet BLOCKER, MAJOR und MINOR mit Datei und Zeile. BLOCKER und MAJOR vor dem PR beheben.
+- Security-Review (eigener Subagent): unabhängig von der Größe, aber nur bei Änderungen an Login, Rechten, Nutzereingaben, Uploads, Datenbank oder Deploy, beim Selbst-Update immer.
+- Diese Regel erlaubt ausdrücklich, dafür Subagenten zu starten. Der volle `/feature`-Ablauf ist nicht vorgeschrieben.
+
 ## Tests
 - `pip install .[test]`, dann `python -m pytest tests/` (Python 3.12)
 - `ruff check tsm/ installer/ config.py run.py tools/updater.py`
